@@ -1,0 +1,19 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.bnbroma.svetlyachok'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.bnbroma.svetlyachok'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    // постоянный ключ: новые сборки ставятся поверх старых, рекорд не теряется
+    signingConfigs {
+        debug {
+            storeFile file('debug.p12'); storeType 'pkcs12'
+            storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android'
+        }
+    }
+}

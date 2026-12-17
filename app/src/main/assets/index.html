@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>Светлячок</title>
+<meta name="claude:search" content="Аркада для телефона и компьютера: светлячок прыгает вверх по грибным шляпкам из ночного леса к луне. Жанр вертикального прыгуна, как Doodle Jump. Управление: вести пальцем по экрану или стрелками.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Одна ночная палитра. Поле игры по центру, меню поверх него. */
+:root{--night:#0f1b33;--panel:#182a4a;--ink:#f2f0e4;--soft:#a9b7d0;--glow:#ffd95a;--cap:#e5604c;--leaf:#6fcf97;color-scheme:dark}
+html,body{height:100%}
+body{background:#070d1b;color:var(--ink);font-family:Nunito,system-ui,sans-serif;overflow:hidden;
+ padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));box-sizing:border-box;
+ touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#wrap{height:100%;display:flex;justify-content:center;align-items:center;min-height:0}
+#stage{position:relative;overflow:hidden;background:var(--night);border-radius:14px}
+canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;top:8px;left:12px;right:8px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+#score{font-size:28px;font-weight:900;font-variant-numeric:tabular-nums}
+.icons{display:flex;gap:8px;pointer-events:auto}
+button{font:inherit;font-weight:800;color:var(--ink);background:var(--panel);border:2px solid #34507e;border-radius:12px;cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid var(--glow)}
+.icons button{height:40px;padding:0 10px;font-size:13px}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;text-align:center;padding:20px;background:rgba(9,16,33,.82)}
+h1{margin:0;font-size:42px;font-weight:900;color:var(--glow)}
+.screen p{margin:0;color:var(--soft);font-size:15px;line-height:1.45;max-width:290px}
+.big{font-size:20px;padding:14px 34px;background:var(--glow);border-color:var(--glow);color:#1c1600}
+</style>
+<div id="wrap"><div id="stage">
+ <canvas id="c"></canvas>
+ <div class="hud"><div id="score">0</div><div class="icons"><button id="snd">Звук: вкл</button><button id="pause">Пауза</button></div></div>
+ <div class="screen" id="menu">
+  <h1>Светлячок</h1>
+  <p>Прыгай по грибам всё выше, к луне.</p>
+  <p>Веди пальцем по экрану: светлячок повторяет движение. Короткий тап стреляет по паукам. На компьютере: стрелки и пробел.</p>
+  <p>Бурые листья ломаются. Цветок подбрасывает. Одуванчик уносит вверх.</p>
+  <button class="big" id="play">Играть</button>
+  <p id="best1"></p>
+ </div>
+ <div class="screen" id="over" hidden><h1 id="why">Упал!</h1><p id="result"></p><button class="big" id="again">Ещё раз</button></div>
+ <div class="screen" id="paused" hidden><h1>Пауза</h1><button class="big" id="resume">Продолжить</button></div>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('c'),ctx=cv.getContext('2d');
+const W=400,G=1800,JUMP=780,SPRING=1250,SIDE=330,STEP=1/120,PW=68,MAXGAP=125;
+let H=700,state='menu',P,plats,foes,shots,climbed,topY,best=0,kills=0,keys={l:false,r:false},touches=new Map(),muted=false,actx=null,acc=0,last=0,cool=0;
+try{best=+localStorage.getItem('svet_best')||0;muted=localStorage.getItem('svet_mute')==='1'}catch(e){}
+const stars=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*900,r:Math.random()*1.5+.4}));
+
+function fit(){
+ const wr=$('wrap'),aw=wr.clientWidth,ah=wr.clientHeight-8;
+ if(aw<=0||ah<=0)return;
+ let ratio=Math.min(2.2,Math.max(1.4,ah/aw)),w=Math.min(aw,ah/ratio,480),h=w*ratio;
+ $('stage').style.width=w+'px';$('stage').style.height=h+'px';
+ const nh=W*ratio;
+ if(P){const d=nh-H;P.y+=d;topY+=d;for(const o of plats)o.y+=d;for(const o of foes)o.y+=d;for(const o of shots)o.y+=d}
+ H=nh;
+ const k=Math.min(3,devicePixelRatio||1);
+ cv.width=Math.round(w*k);cv.height=Math.round(h*k);
+ ctx.setTransform(cv.width/W,0,0,cv.width/W,0,0);
+ if(P)spawn();
+}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+
+/* Основная цепочка платформ всегда проходима: шаг не больше MAXGAP.
+   Ломкие листья добавляются сверх неё и никогда не являются единственной дорогой. */
+function spawn(){
+ while(topY>-200){
+  const hard=Math.min(1,climbed/12000);
+  const gap=rnd(45+35*hard,80+(MAXGAP-80)*hard);
+  const prev=topY;topY-=gap;
+  const p={x:rnd(0,W-PW),y:topY,type:'cap',vx:0,item:null};
+  const r=Math.random();
+  if(climbed>800&&r<.1+.25*hard){p.type='move';p.vx=(Math.random()<.5?-1:1)*rnd(50,70+70*hard)}
+  else{const b=Math.random();if(b<.06)p.item='spring';else if(b<.072&&climbed>500)p.item='puff'}
+  plats.push(p);
+  if(gap>65&&Math.random()<.12+.2*hard)plats.push({x:rnd(0,W-PW),y:prev-gap/2,type:'leaf',vx:0,item:null});
+  if(climbed>1500&&foes.every(f=>Math.abs(f.y-topY)>450)&&Math.random()<.07+.05*hard)
+   foes.push({x:(p.x+PW/2+W/2+rnd(-60,60))%W,y:topY-gap*.3,t:rnd(0,6),dead:false,vy:0});
+ }
+}
+function reset(){
+ P={x:W/2,y:H-150,vx:0,vy:-JUMP,face:1,fly:0};
+ plats=[{x:W/2-PW/2,y:H-105,type:'cap',vx:0,item:null}];
+ foes=[];shots=[];climbed=0;kills=0;topY=H-105;cool=0;acc=0;
+ spawn();
+}
+function score(){return Math.floor(climbed/10)+kills*50}
+
+function beep(f,t,type,to){
+ if(muted||!actx)return;
+ const o=actx.createOscillator(),g=actx.createGain(),n=actx.currentTime;
+ o.type=type||'sine';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to||f,n+t);
+ g.gain.setValueAtTime(.08,n);g.gain.exponentialRampToValueAtTime(.001,n+t);
+ o.connect(g).connect(actx.destination);o.start(n);o.stop(n+t);
+}
+function audio(){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}}
+
+/* расстояние по горизонтали с учётом перехода через край экрана */
+const dx=(a,b)=>{let d=Math.abs(a-b)%W;return d>W/2?W-d:d};
+
+function update(dt){
+ let dir=(keys.r?1:0)-(keys.l?1:0);
+ P.vx+=(dir*SIDE-P.vx)*Math.min(1,dt*14);
+ if(dir)P.face=dir;
+ P.x=(P.x+P.vx*dt+W)%W;
+ cool-=dt;
+ const oldY=P.y;
+ if(P.fly>0){P.fly-=dt;P.vy=-900}else P.vy+=G*dt;
+ P.y+=P.vy*dt;
+
+ for(const p of plats){
+  if(p.type==='move'){p.x+=p.vx*dt;if(p.x<0){p.x=0;p.vx=Math.abs(p.vx)}if(p.x>W-PW){p.x=W-PW;p.vx=-Math.abs(p.vx)}}
+  if(p.broken){p.y+=260*dt;continue}
+  if(P.fly>0)continue;
+  const near=dx(P.x,p.x+PW/2);
+  if(p.item==='puff'&&near<28&&Math.abs(P.y-16-(p.y-18))<30){p.item=null;P.fly=2.2;beep(300,.6,'triangle',900);continue}
+  if(P.vy>0&&oldY<=p.y&&P.y>=p.y&&near<PW/2+12){
+   if(p.type==='leaf'){p.broken=true;beep(180,.15,'square',70);continue}
+   P.y=p.y;
+   if(p.item==='spring'&&near<24){P.vy=-SPRING;beep(350,.3,'triangle',1100)}
+   else{P.vy=-JUMP;beep(420,.1,'sine',620)}
+  }
+ }
+
+ for(const s of shots){
+  s.y-=800*dt;
+  for(const f of foes)if(!f.dead&&!s.used&&dx(s.x,f.x)<28&&Math.abs(s.y-f.y)<26){f.dead=true;s.used=true;kills++;beep(600,.2,'sawtooth',90)}
+ }
+ shots=shots.filter(s=>!s.used&&s.y>-20);
+
+ for(const f of foes){
+  f.t+=dt;
+  if(f.dead){f.vy+=G*dt;f.y+=f.vy*dt;continue}
+  if(dx(P.x,f.x)<32&&Math.abs((P.y-16)-f.y)<30){
+   if(P.fly>0){f.dead=true;kills++}
+   else if(P.vy>0&&oldY-16<f.y){f.dead=true;kills++;P.vy=-JUMP;beep(600,.2,'sawtooth',90)}
+   else return end('Паук поймал!');
+  }
+ }
+
+ const line=H*.45;
+ if(P.y<line){
+  const d=line-P.y;P.y=line;climbed+=d;topY+=d;
+  for(const o of plats)o.y+=d;for(const o of foes)o.y+=d;for(const o of shots)o.y+=d;
+ }
+ plats=plats.filter(p=>p.y<H+30);
+ foes=foes.filter(f=>f.y<H+40);
+ spawn();
+ if(P.y>H+40)end('Упал!');
+}
+function end(why){
+ $('why').textContent=why;
+ if(state!=='play')return;
+ state='over';touches.clear();beep(400,.6,'triangle',80);
+ const s=score(),rec=s>best;
+ if(rec){best=s;try{localStorage.setItem('svet_best',best)}catch(e){}}
+ $('result').textContent=(rec?'Новый рекорд: ':'Счёт: ')+s+(rec?'':'. Рекорд: '+best);
+ $('over').hidden=false;
+}
+
+function oval(x,y,rx,ry,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);ctx.fill()}
+function line(a,c,w){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)ctx.lineTo(a[i],a[i+1]);ctx.stroke()}
+function draw(t){
+ const sky=Math.min(1,(climbed||0)/15000),mix=(a,b)=>Math.round(a+(b-a)*sky);
+ const g=ctx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,`rgb(${mix(20,5)},${mix(38,6)},${mix(72,20)})`);g.addColorStop(1,`rgb(${mix(38,30)},${mix(80,24)},${mix(90,66)})`);
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ for(const s of stars){const y=(s.y+(climbed||0)*.08*s.r)%900;if(y<H)oval(s.x,y,s.r,s.r,'rgba(255,255,240,'+(.3+.5*sky)+')')}
+ oval(320,120,34,34,'#f4efd0');oval(334,110,30,30,g);
+ const base=H+(climbed||0)*.5;
+ if(base<H+260)for(let x=-10;x<W+40;x+=46){const h=90+((x*37)%61+61)%61;ctx.fillStyle='#0c2030';ctx.beginPath();ctx.moveTo(x-34,base);ctx.lineTo(x,base-h);ctx.lineTo(x+34,base);ctx.fill()}
+ if(!P)return;
+
+ for(const p of plats){
+  const x=p.x,y=p.y,m=x+PW/2;
+  if(p.type==='leaf'){
+   const o=p.broken?8:0;
+   oval(m-17-o,y+5+o,18,6,'#a9804a');oval(m+17+o,y+5+o,18,6,'#94703f');
+   line([m-2,y-1,m+3,y+5,m-3,y+11],'#2b1e10',2);
+  }else{
+   const c=p.type==='move'?'#6db8ff':'#e5604c';
+   ctx.fillStyle='#e9dcc0';ctx.fillRect(m-9,y+9,18,13);
+   ctx.fillStyle=c;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,PW,13,[10,10,4,4]):ctx.rect(x,y,PW,13);ctx.fill();
+   for(const k of [14,34,54])oval(x+k,y+6,4,2.5,'#fff6e8');
+  }
+  if(p.item==='spring'){line([m,y,m,y-10],'#6fcf97',4);for(let a=0;a<6;a++)oval(m+Math.cos(a)*8,y-13+Math.sin(a)*6,5,4,'#ff8fc0');oval(m,y-13,5,4,'#ffd95a')}
+  if(p.item==='puff'){line([m,y,m,y-18],'#bfe3b0',2);for(let a=0;a<12;a++){const u=a*.524,ex=m+Math.cos(u)*13,ey=y-24+Math.sin(u)*13;line([m,y-24,ex,ey],'#fff',1);oval(ex,ey,2.5,2.5,'#fff')}}
+ }
+ for(const f of foes){
+  const y=f.y;
+  if(!f.dead)line([f.x,-10,f.x,y],'rgba(230,240,255,.35)',1);
+  for(const s of [-1,1])for(let i=0;i<4;i++){const w=Math.sin(f.t*8+i)*3;line([f.x,y,f.x+s*20,y-12+i*8+w,f.x+s*28,y-6+i*8+w],'#b48ad8',3)}
+  oval(f.x,y,19,17,'#5b3a86');
+  for(const s of [-1,1]){oval(f.x+s*7,y-3,5,5,'#fff');oval(f.x+s*7,y-2,2.5,2.5,f.dead?'#999':'#c22')}
+ }
+ for(const s of shots){oval(s.x,s.y,9,9,'rgba(255,217,90,.3)');oval(s.x,s.y,4,4,'#fff3b0')}
+
+ for(const off of [-W,0,W]){
+  const x=P.x+off,y=P.y-17;
+  if(x<-60||x>W+60)continue;
+  const flap=Math.sin(t/(P.fly>0?30:70))*4,f=P.face;
+  oval(x-f*7,y+5,24,24,'rgba(255,217,90,.16)');
+  oval(x-f*9,y-13-flap,13,8,'rgba(210,235,255,.7)');oval(x+f*2,y-15+flap,11,7,'rgba(210,235,255,.55)');
+  oval(x-f*9,y+5,11,10,'#ffd95a');oval(x+f*3,y,12,12,'#3b4a63');
+  oval(x+f*7,y-3,4.5,5,'#fff');oval(x+f*8.5,y-3,2.2,2.6,'#111');
+  line([x+f*8,y-10,x+f*14,y-20],'#3b4a63',2);oval(x+f*14,y-20,3,3,'#ffd95a');
+  line([x-5,y+11,x-7,y+17],'#c9d4e8',2);line([x+5,y+11,x+7,y+17],'#c9d4e8',2);
+  if(P.fly>0){line([x,y-12,x,y-34],'#bfe3b0',2);for(let a=0;a<9;a++){const u=Math.PI+a*.393;line([x,y-34,x+Math.cos(u)*18,y-34+Math.sin(u)*14],'#fff',1.5)}}
+ }
+}
+
+function frame(t){
+ const dt=Math.min(.05,(t-last)/1000||0);last=t;
+ if(state==='play'){acc+=dt;while(acc>=STEP&&state==='play'){update(STEP);acc-=STEP}$('score').textContent=score()}
+ draw(t);requestAnimationFrame(frame);
+}
+function start(){
+ audio();reset();state='play';
+ $('menu').hidden=$('over').hidden=$('paused').hidden=true;$('score').textContent='0';
+}
+function pause(){if(state!=='play')return;state='pause';touches.clear();keys.l=keys.r=false;$('paused').hidden=false}
+function resume(){if(state!=='pause')return;audio();state='play';$('paused').hidden=true}
+function shoot(){if(state!=='play'||cool>0)return;cool=.25;shots.push({x:P.x,y:P.y-34});beep(900,.1,'square',400)}
+function label(){$('snd').textContent=muted?'Звук: выкл':'Звук: вкл'}
+
+$('play').onclick=$('again').onclick=start;
+$('resume').onclick=resume;
+$('pause').onclick=()=>state==='pause'?resume():pause();
+$('snd').onclick=()=>{muted=!muted;label();try{localStorage.setItem('svet_mute',muted?'1':'0')}catch(e){}};
+
+/* Светлячок сдвигается ровно на столько, на сколько сдвинулся палец. Короткий тап без сдвига стреляет. */
+addEventListener('pointerdown',e=>{if(state==='play'&&!e.target.closest('button'))touches.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:e.timeStamp,moved:false})});
+addEventListener('pointermove',e=>{
+ const f=touches.get(e.pointerId);if(!f||state!=='play')return;
+ const d=(e.clientX-f.x)*W/$('stage').clientWidth;f.x=e.clientX;
+ if(Math.hypot(e.clientX-f.x0,e.clientY-f.y0)>10)f.moved=true;
+ P.x=((P.x+d)%W+W)%W;P.vx=0;
+ if(Math.abs(d)>.5)P.face=Math.sign(d);
+});
+addEventListener('pointerup',e=>{const f=touches.get(e.pointerId);if(f&&!f.moved&&e.timeStamp-f.t<250)shoot();touches.delete(e.pointerId)});
+addEventListener('pointercancel',e=>touches.delete(e.pointerId));
+addEventListener('contextmenu',e=>e.preventDefault());
+
+const map={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
+addEventListener('keydown',e=>{
+ if(map[e.code]){keys[map[e.code]]=true;e.preventDefault()}
+ else if(e.code==='Space'||e.code==='ArrowUp'){if(state==='play'){e.preventDefault();shoot()}}
+ else if(e.code==='KeyP'||e.code==='Escape'){state==='pause'?resume():pause()}
+});
+addEventListener('keyup',e=>{if(map[e.code])keys[map[e.code]]=false});
+addEventListener('blur',pause);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+addEventListener('resize',fit);
+label();
+if(best)$('best1').textContent='Рекорд: '+best;
+fit();requestAnimationFrame(frame);
+</script>
