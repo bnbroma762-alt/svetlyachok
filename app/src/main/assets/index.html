@@ -26,27 +26,42 @@ button:focus-visible{outline:3px solid var(--glow)}
 h1{margin:0;font-size:42px;font-weight:900;color:var(--glow)}
 .screen p{margin:0;color:var(--soft);font-size:15px;line-height:1.45;max-width:290px}
 .big{font-size:20px;padding:14px 34px;background:var(--glow);border-color:var(--glow);color:#1c1600}
+#coins{display:block;font-size:14px;font-weight:800;color:var(--glow)}
+.wallet{font-weight:900;font-size:18px;color:var(--glow)!important}
+.alt{font-size:17px;padding:10px 28px}
+#shop{justify-content:flex-start;padding:16px 12px;gap:10px;background:#091021}
+#shop h2{margin:0;font-size:28px;color:var(--glow)}
+#list{flex:1;min-height:0;width:100%;overflow-y:auto;touch-action:pan-y;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+#list button{touch-action:pan-y;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;font-size:14px;min-width:0}
+#list canvas{width:90px;height:90px;pointer-events:none}
+#list small{color:var(--soft);font-size:12px}
+#list button.on{border-color:var(--leaf);background:#1d3d3a}
+#list button.ask{border-color:var(--glow)}
 </style>
 <div id="wrap"><div id="stage">
  <canvas id="c"></canvas>
- <div class="hud"><div id="score">0</div><div class="icons"><button id="snd">Звук: вкл</button><button id="pause">Пауза</button></div></div>
+ <div class="hud"><div><div id="score">0</div><span id="coins">0 монет</span></div><div class="icons"><button id="snd">Звук: вкл</button><button id="pause">Пауза</button></div></div>
  <div class="screen" id="menu">
   <h1>Светлячок</h1>
-  <p>Прыгай по грибам всё выше, к луне.</p>
+  <p>Прыгай по грибам всё выше, к луне. За каждые 100 очков дают 10 монет.</p>
   <p>Веди пальцем по экрану: светлячок повторяет движение. Короткий тап стреляет по паукам. На компьютере: стрелки и пробел.</p>
   <p>Бурые листья ломаются. Цветок подбрасывает. Одуванчик уносит вверх.</p>
   <button class="big" id="play">Играть</button>
+  <button class="alt toShop">Скины</button>
+  <p class="wallet"></p>
   <p id="best1"></p>
  </div>
- <div class="screen" id="over" hidden><h1 id="why">Упал!</h1><p id="result"></p><button class="big" id="again">Ещё раз</button></div>
+ <div class="screen" id="over" hidden><h1 id="why">Упал!</h1><p id="result"></p><p class="wallet"></p><button class="big" id="again">Ещё раз</button><button class="alt toShop">Скины</button><button class="alt" id="home">В меню</button></div>
+ <div class="screen" id="shop" hidden><h2>Скины</h2><p class="wallet"></p><div id="list"></div><button class="alt" id="back">Назад</button></div>
  <div class="screen" id="paused" hidden><h1>Пауза</h1><button class="big" id="resume">Продолжить</button></div>
 </div></div>
 <script>
 const $=id=>document.getElementById(id);
-const cv=$('c'),ctx=cv.getContext('2d');
+const cv=$('c');let ctx=cv.getContext('2d');
 const W=400,G=1800,JUMP=780,SPRING=1250,SIDE=330,STEP=1/120,PW=68,MAXGAP=125;
-let H=700,state='menu',P,plats,foes,shots,climbed,topY,best=0,kills=0,keys={l:false,r:false},touches=new Map(),muted=false,actx=null,acc=0,last=0,cool=0;
+let H=700,state='menu',P,plats,foes,shots,climbed,topY,best=0,kills=0,keys={l:false,r:false},touches=new Map(),muted=false,coins=0,owned=['fire'],wear='fire',paid=0,actx=null,acc=0,last=0,cool=0;
 try{best=+localStorage.getItem('svet_best')||0;muted=localStorage.getItem('svet_mute')==='1'}catch(e){}
+try{const d=JSON.parse(localStorage.getItem('svet_shop'));if(d){coins=+d.coins||0;owned=d.owned||owned;wear=d.wear||wear}}catch(e){}
 const stars=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*900,r:Math.random()*1.5+.4}));
 
 function fit(){
@@ -154,7 +169,7 @@ function update(dt){
 function end(why){
  $('why').textContent=why;
  if(state!=='play')return;
- state='over';touches.clear();beep(400,.6,'triangle',80);
+ earn();state='over';touches.clear();beep(400,.6,'triangle',80);
  const s=score(),rec=s>best;
  if(rec){best=s;try{localStorage.setItem('svet_best',best)}catch(e){}}
  $('result').textContent=(rec?'Новый рекорд: ':'Счёт: ')+s+(rec?'':'. Рекорд: '+best);
@@ -201,25 +216,84 @@ function draw(t){
  for(const off of [-W,0,W]){
   const x=P.x+off,y=P.y-17;
   if(x<-60||x>W+60)continue;
-  const flap=Math.sin(t/(P.fly>0?30:70))*4,f=P.face;
-  oval(x-f*7,y+5,24,24,'rgba(255,217,90,.16)');
-  oval(x-f*9,y-13-flap,13,8,'rgba(210,235,255,.7)');oval(x+f*2,y-15+flap,11,7,'rgba(210,235,255,.55)');
-  oval(x-f*9,y+5,11,10,'#ffd95a');oval(x+f*3,y,12,12,'#3b4a63');
-  oval(x+f*7,y-3,4.5,5,'#fff');oval(x+f*8.5,y-3,2.2,2.6,'#111');
-  line([x+f*8,y-10,x+f*14,y-20],'#3b4a63',2);oval(x+f*14,y-20,3,3,'#ffd95a');
-  line([x-5,y+11,x-7,y+17],'#c9d4e8',2);line([x+5,y+11,x+7,y+17],'#c9d4e8',2);
+  hero(x,y,P.face,t,skin());
   if(P.fly>0){line([x,y-12,x,y-34],'#bfe3b0',2);for(let a=0;a<9;a++){const u=Math.PI+a*.393;line([x,y-34,x+Math.cos(u)*18,y-34+Math.sin(u)*14],'#fff',1.5)}}
  }
 }
 
+/* от дешёвых и некрасивых к дорогим; back: брюшко, head: голова, wing: крылья */
+const SKINS=[
+ {id:'fire',name:'Светлячок',price:0,back:'#ffd95a',head:'#3b4a63',wing:'210,235,255',glow:'255,217,90'},
+ {id:'blot',name:'Клякса',price:30,back:'#6b6257',head:'#544c43',wing:''},
+ {id:'fly',name:'Муха',price:80,back:'#4a5240',head:'#2f342a',wing:'170,180,170',eye:'#b8433a'},
+ {id:'dung',name:'Жук',price:150,back:'#6a4a2a',head:'#33230f',wing:'',spots:'#8a6a44'},
+ {id:'lady',name:'Божья коровка',price:300,back:'#e8352e',head:'#181818',wing:'225,240,255',spots:'#111'},
+ {id:'bee',name:'Шмель',price:600,back:'#ffc21f',head:'#2a2118',wing:'225,245,255',stripes:'#1b150e'},
+ {id:'neon',name:'Неон',price:1200,back:'#19f5d0',head:'#2b1055',wing:'255,60,220',glow:'25,245,208',trail:['#19f5d0','#ff3cdc'],stripes:'#ff3cdc'},
+ {id:'ice',name:'Ледяной дух',price:2000,back:'#bff3ff',head:'#2f7fd0',wing:'190,240,255',glow:'140,220,255',trail:['#fff','#9fe4ff'],big:1,horns:'#e8fcff'},
+ {id:'phoenix',name:'Феникс',price:3500,back:'#ff6a1a',head:'#c4121f',wing:'255,170,30',glow:'255,110,20',trail:['#ffdd33','#ff7a1a','#ff2a2a'],big:1,tail:1},
+ {id:'king',name:'Космический король',price:6000,back:'#ffd23f',head:'#3a1c8f',wing:'',glow:'190,120,255',trail:['#fff','#ffd23f','#7fe7ff','#ff8ae2'],big:1,tail:1,crown:1,halo:1,rainbow:1}
+];
+function skin(){return SKINS.find(k=>k.id===wear)||SKINS[0]}
+function hero(x,y,f,t,k){
+ const flap=Math.sin(t/(P&&P.fly>0?30:70))*4,hue=d=>`hsl(${(t/8+d)%360},95%,65%)`;
+ if(k.trail)for(let i=0;i<12;i++){const u=(t/600+i/12)%1,c=k.trail[i%k.trail.length];ctx.globalAlpha=1-u;oval(x-f*(8+u*14)+Math.sin(i*2.4+t/200)*11,y+8+u*34,4*(1-u)+1,4*(1-u)+1,c);ctx.globalAlpha=1}
+ if(k.glow){oval(x-f*7,y+5,24,24,`rgba(${k.glow},.18)`);if(k.big)oval(x,y,33,33,`rgba(${k.glow},.1)`)}
+ if(k.tail)for(let i=-1;i<2;i++)line([x-f*14,y+6,x-f*27,y+10+i*9+flap,x-f*36,y+6+i*15-flap],k.rainbow?hue(i*90+200):k.trail[i+1],4);
+ if(k.rainbow){for(let i=0;i<4;i++){oval(x-f*(12+i*5),y-8-flap-(i<2?i*6:(3-i)*6),14-i,6,hue(i*55))}}
+ else if(k.wing){const b=k.big?1.5:1;oval(x-f*(9*b),y-13-flap,13*b,8*b,`rgba(${k.wing},.75)`);oval(x+f*2,y-15+flap,11*b,7,`rgba(${k.wing},.55)`)}
+ oval(x-f*9,y+5,11,10,k.back);
+ if(k.stripes)for(const d of [-13,-6])line([x+f*d,y-3,x+f*d,y+13],k.stripes,3);
+ if(k.spots)for(const [a,b] of [[-13,2],[-6,10],[-15,9]])oval(x+f*a,y+b,2.5,2.5,k.spots);
+ oval(x+f*3,y,12,12,k.head);
+ if(k.id==='blot'){oval(x-f*4,y+13,4,6,k.head);oval(x+f*10,y+12,3,4,k.back);oval(x+f*3,y-2,3,3,'#ddd');oval(x+f*10,y-6,6,7,'#ddd');oval(x+f*11,y-6,2,2,'#111');oval(x+f*3,y-2,1.5,1.5,'#111');line([x+f*2,y+6,x+f*12,y+4],'#222',2)}
+ else{const big=k.id==='fly'?1.4:1;oval(x+f*7,y-3,4.5*big,5*big,k.eye||'#fff');oval(x+f*8.5,y-3,2.2,2.6,'#111')}
+ if(k.horns){line([x-f*2,y-10,x-f*7,y-24],k.horns,4);line([x+f*7,y-11,x+f*9,y-27],k.horns,4)}
+ else if(!k.crown){line([x+f*8,y-10,x+f*14,y-20],k.head,2);oval(x+f*14,y-20,3,3,k.back)}
+ if(k.crown){ctx.fillStyle='#ffd23f';ctx.beginPath();[[-8,-9],[-10,-24],[-3,-17],[2,-28],[7,-17],[14,-24],[12,-9]].forEach(([a,b],i)=>ctx[i?'lineTo':'moveTo'](x+f*a,y+b));ctx.fill();oval(x+f*2,y-14,2.5,2.5,'#ff3b6b')}
+ if(k.halo){ctx.strokeStyle=hue(0);ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+2,29,10,Math.sin(t/900)*.5,0,7);ctx.stroke();for(let i=0;i<3;i++){const u=t/350+i*2.1;oval(x+Math.cos(u)*29,y+2+Math.sin(u)*10,3,3,hue(i*120))}}
+ line([x-5,y+11,x-7,y+17],'#c9d4e8',2);line([x+5,y+11,x+7,y+17],'#c9d4e8',2);
+}
+
+/* монеты и магазин */
+function save(){try{localStorage.setItem('svet_shop',JSON.stringify({coins,owned,wear}))}catch(e){}}
+function wallet(){for(const e of document.querySelectorAll('.wallet'))e.textContent='Монеты: '+coins;$('coins').textContent=coins+' монет'}
+function earn(){const due=Math.floor(score()/100)*10;if(due>paid){coins+=due-paid;paid=due;save();wallet()}}
+let ask='',back='menu',previews=[];
+function shop(){
+ const list=$('list'),top=list.scrollTop;list.textContent='';previews=[];
+ for(const k of SKINS){
+  const b=document.createElement('button'),c=document.createElement('canvas'),n=document.createElement('span'),m=document.createElement('small');
+  c.width=c.height=180;n.textContent=k.name;
+  const has=owned.includes(k.id);
+  m.textContent=wear===k.id?'Надет':has?'Надеть':ask!==k.id?k.price+' монет':coins>=k.price?'Купить за '+k.price+'?':'Не хватает '+(k.price-coins);
+  b.className=wear===k.id?'on':ask===k.id?'ask':'';b.dataset.id=k.id;
+  b.onclick=()=>{
+   if(owned.includes(k.id))wear=k.id;
+   else if(ask===k.id&&coins>=k.price){coins-=k.price;owned.push(k.id);wear=k.id;beep(500,.3,'triangle',1200)}
+   else{ask=k.id;shop();return}
+   ask='';save();wallet();shop();
+  };
+  b.append(c,n,m);list.append(b);previews.push([c.getContext('2d'),k]);
+ }
+ list.scrollTop=top;
+}
+function show(id){for(const n of ['menu','over','shop','paused'])$(n).hidden=n!==id}
+function drawPreviews(t){
+ if($('shop').hidden)return;
+ const main=ctx;
+ for(const [c,k] of previews){ctx=c;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,180,180);c.setTransform(2.2,0,0,2.2,90,90);hero(0,0,1,t,k)}
+ ctx=main;
+}
+
 function frame(t){
  const dt=Math.min(.05,(t-last)/1000||0);last=t;
- if(state==='play'){acc+=dt;while(acc>=STEP&&state==='play'){update(STEP);acc-=STEP}$('score').textContent=score()}
- draw(t);requestAnimationFrame(frame);
+ if(state==='play'){acc+=dt;while(acc>=STEP&&state==='play'){update(STEP);acc-=STEP}$('score').textContent=score();earn()}
+ draw(t);drawPreviews(t);requestAnimationFrame(frame);
 }
 function start(){
- audio();reset();state='play';
- $('menu').hidden=$('over').hidden=$('paused').hidden=true;$('score').textContent='0';
+ audio();reset();paid=0;state='play';
+ show('');$('score').textContent='0';
 }
 function pause(){if(state!=='play')return;state='pause';touches.clear();keys.l=keys.r=false;$('paused').hidden=false}
 function resume(){if(state!=='pause')return;audio();state='play';$('paused').hidden=true}
@@ -228,6 +302,9 @@ function label(){$('snd').textContent=muted?'Звук: выкл':'Звук: вк
 
 $('play').onclick=$('again').onclick=start;
 $('resume').onclick=resume;
+for(const b of document.querySelectorAll('.toShop'))b.onclick=()=>{back=state==='over'?'over':'menu';ask='';audio();wallet();shop();show('shop')};
+$('back').onclick=()=>show(back);
+$('home').onclick=()=>{state='menu';show('menu')};
 $('pause').onclick=()=>state==='pause'?resume():pause();
 $('snd').onclick=()=>{muted=!muted;label();try{localStorage.setItem('svet_mute',muted?'1':'0')}catch(e){}};
 
@@ -254,7 +331,7 @@ addEventListener('keyup',e=>{if(map[e.code])keys[map[e.code]]=false});
 addEventListener('blur',pause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 addEventListener('resize',fit);
-label();
+label();wallet();
 if(best)$('best1').textContent='Рекорд: '+best;
 fit();requestAnimationFrame(frame);
 </script>
