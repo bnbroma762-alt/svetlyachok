@@ -37,23 +37,99 @@ h1{margin:0;font-size:42px;font-weight:900;color:var(--glow)}
 #list small{color:var(--soft);font-size:12px}
 #list button.on{border-color:var(--leaf);background:#1d3d3a}
 #list button.ask{border-color:var(--glow)}
+
+/* --- меню и переходы --- */
+.screen{visibility:hidden;opacity:0;transform:scale(1.04);transition:opacity .3s,transform .3s,visibility 0s .3s}
+.screen.on{visibility:visible;opacity:1;transform:none;transition:opacity .3s,transform .3s,visibility 0s}
+.screen.on .st{animation:rise .5s cubic-bezier(.2,.8,.2,1) calc(var(--d,0)*70ms + 120ms) backwards}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+@keyframes drop{0%{opacity:0;transform:translateY(-44px) scale(.5) rotate(-12deg)}100%{opacity:1;transform:none}}
+@keyframes wave{50%{transform:translateY(-5px)}}
+@keyframes glow{50%{text-shadow:0 0 34px rgba(255,217,90,.9),0 4px 0 #8a6a10}}
+@keyframes pulse{50%{box-shadow:0 5px 0 #b8901c,0 8px 42px rgba(255,217,90,.7)}}
+@keyframes pop{from{opacity:0;transform:scale(.3)}}
+@keyframes buy{40%{transform:scale(1.12);box-shadow:0 0 28px rgba(111,207,151,.8)}}
+@keyframes bump{40%{transform:scale(1.18)}}
+@keyframes fall{to{transform:translate(var(--dx),900px) rotate(720deg)}}
+@keyframes flash{0%{opacity:0}40%{opacity:1}100%{opacity:0}}
+button{transition:transform .12s,filter .12s}
+button:active{transform:scale(.94);filter:brightness(1.2)}
+.hud{opacity:0;transition:opacity .3s}.hud.show{opacity:1}
+.hud .icons{pointer-events:none}.hud.show .icons{pointer-events:auto}
+.big{width:100%;max-width:260px;font-size:22px;padding:15px 0;border-radius:18px;box-shadow:0 5px 0 #b8901c}
+.screen.on #play{animation:rise .5s cubic-bezier(.2,.8,.2,1) calc(var(--d,0)*70ms + 120ms) backwards,pulse 2.2s ease-in-out 1.2s infinite}
+#menu{background:transparent;justify-content:flex-start;gap:0;padding:14px 16px 22px}
+.top{width:100%;display:flex;justify-content:space-between;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:7px;background:rgba(10,20,45,.72);border:2px solid #34507e;border-radius:999px;padding:4px 13px 4px 8px;font-weight:900;font-size:16px;color:var(--glow);font-variant-numeric:tabular-nums}
+.chip.bump{animation:bump .45s}
+.coin{width:18px;height:18px;border-radius:50%;display:inline-block;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffc21f 55%,#b8800a);box-shadow:inset 0 0 0 2px #e0a110}
+.titlebox{margin-top:7%;display:flex;flex-direction:column;align-items:center;gap:2px}
+.logo{font-size:calc(58px*var(--u,1));white-space:nowrap;color:var(--glow);text-shadow:0 0 18px rgba(255,217,90,.55),0 4px 0 #8a6a10;animation:glow 3s ease-in-out infinite;line-height:1.1}
+.ltr{display:inline-block}
+.screen.on .ltr{animation:drop .65s cubic-bezier(.3,1.6,.5,1) calc(var(--i)*55ms + 100ms) backwards,wave 2.8s ease-in-out calc(var(--i)*120ms + 1.2s) infinite}
+.tag{letter-spacing:.14em;text-transform:uppercase;font-size:12px!important;font-weight:800}
+.menubtm{margin-top:auto;width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
+.row{display:flex;gap:8px;width:100%;max-width:340px;justify-content:center}
+.row button{flex:1;padding:11px 4px;font-size:14px;border-radius:14px;min-width:0}
+#over{gap:14px}
+.panel{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:210px;background:rgba(255,255,255,.06);border:2px solid #34507e;border-radius:20px;padding:14px 28px}
+.panel small,.earn span.l{color:var(--soft);font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+#final{font-size:58px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.badge{display:none;background:var(--glow);color:#1c1600;font-weight:900;font-size:13px;padding:3px 12px;border-radius:999px;letter-spacing:.06em;text-transform:uppercase}
+.badge.show{display:inline-block;animation:pop .6s cubic-bezier(.3,1.8,.5,1) .9s backwards}
+.earn{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+#conf{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#conf i{position:absolute;top:-16px;width:8px;height:12px;border-radius:2px;animation:fall 2s ease-in forwards}
+.shophead{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.shophead h2{margin:0}
+.shophead button{padding:8px 12px;font-size:14px}
+#list.enter button{animation:rise .45s cubic-bezier(.2,.8,.2,1) calc(var(--i)*45ms + 80ms) backwards}
+#list button.pop{animation:buy .6s cubic-bezier(.3,1.8,.5,1)}
+#list button.lock canvas{opacity:.55}
+.how{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;width:100%;max-width:310px;text-align:left}
+.how li{background:rgba(255,255,255,.06);border:2px solid #34507e;border-radius:14px;padding:9px 14px;display:flex;flex-direction:column}
+.how b{color:var(--glow);font-size:15px}.how span{color:var(--soft);font-size:13.5px;line-height:1.35}
+#help,#paused{background:rgba(9,16,33,.95)}
+#quit{padding:10px 30px;font-size:16px;border-radius:14px}
+#fade{position:absolute;inset:0;background:var(--night);opacity:0;pointer-events:none}
+#fade.go{animation:flash .5s ease-in-out}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 <div id="wrap"><div id="stage">
  <canvas id="c"></canvas>
- <div class="hud"><div><div id="score">0</div><span id="coins">0 монет</span></div><div class="icons"><button id="snd">Звук: вкл</button><button id="pause">Пауза</button></div></div>
- <div class="screen" id="menu">
-  <h1>Светлячок</h1>
-  <p>Прыгай по грибам всё выше, к луне. За каждые 100 очков дают 10 монет.</p>
-  <p>Веди пальцем по экрану: светлячок повторяет движение. Короткий тап стреляет по паукам. На компьютере: стрелки и пробел.</p>
-  <p>Бурые листья ломаются. Цветок подбрасывает. Одуванчик уносит вверх.</p>
-  <button class="big" id="play">Играть</button>
-  <button class="alt toShop">Скины</button>
-  <p class="wallet"></p>
-  <p id="best1"></p>
+ <div class="hud" id="hud"><div><div id="score">0</div><span id="coins">0 монет</span></div><div class="icons"><button class="sndbtn">Звук: вкл</button><button id="pause">Пауза</button></div></div>
+ <div class="screen on" id="menu">
+  <div class="top st"><span class="chip wallet"><i class="coin"></i><b>0</b></span><span class="chip">Рекорд&nbsp;<b id="best1">0</b></span></div>
+  <div class="titlebox"><h1 class="logo" id="logo" aria-label="Светлячок"></h1><p class="tag st" style="--d:6">Прыгай по грибам к луне</p></div>
+  <div class="menubtm">
+   <button class="big st" id="play" style="--d:4">Играть</button>
+   <div class="row st" style="--d:5"><button class="toShop">Скины</button><button id="helpbtn">Как играть</button><button class="sndbtn">Звук: вкл</button></div>
+  </div>
  </div>
- <div class="screen" id="over" hidden><h1 id="why">Упал!</h1><p id="result"></p><p class="wallet"></p><button class="big" id="again">Ещё раз</button><button class="alt toShop">Скины</button><button class="alt" id="home">В меню</button></div>
- <div class="screen" id="shop" hidden><h2>Скины</h2><p class="wallet"></p><div id="list"></div><button class="alt" id="back">Назад</button></div>
- <div class="screen" id="paused" hidden><h1>Пауза</h1><button class="big" id="resume">Продолжить</button></div>
+ <div class="screen" id="over">
+  <div id="conf"></div>
+  <h1 id="why" class="st">Упал!</h1>
+  <div class="panel st" style="--d:1"><small>Счёт</small><b id="final">0</b><span id="rec" class="badge">Новый рекорд</span><small id="bestline"></small></div>
+  <div class="earn st" style="--d:2"><span class="l">Монеты</span><span class="chip"><i class="coin"></i>+<b id="earned">0</b></span><span class="chip wallet"><i class="coin"></i><b>0</b></span></div>
+  <button class="big st" id="again" style="--d:3">Ещё раз</button>
+  <div class="row st" style="--d:4"><button class="toShop">Скины</button><button id="home">В меню</button></div>
+ </div>
+ <div class="screen" id="shop">
+  <div class="shophead st"><button id="back">‹ Назад</button><h2>Скины</h2><span class="chip wallet"><i class="coin"></i><b>0</b></span></div>
+  <div id="list"></div>
+ </div>
+ <div class="screen" id="help">
+  <h1 class="st">Как играть</h1>
+  <ul class="how">
+   <li class="st" style="--d:1"><b>Веди пальцем</b><span>Светлячок повторяет движение пальца. Палец стоит, и он стоит. На компьютере: стрелки.</span></li>
+   <li class="st" style="--d:2"><b>Тап</b><span>Короткое касание стреляет искрой. На компьютере: пробел.</span></li>
+   <li class="st" style="--d:3"><b>Грибы</b><span>Красные пружинят, синие уезжают в сторону, бурые листья ломаются.</span></li>
+   <li class="st" style="--d:4"><b>Бонусы</b><span>Цветок подбрасывает высоко, одуванчик уносит вверх. Пауков можно сбить или прыгнуть на них сверху.</span></li>
+  </ul>
+  <button class="big st" id="gotit" style="--d:5">Понятно</button>
+ </div>
+ <div class="screen" id="paused"><h1 class="st">Пауза</h1><button class="big st" id="resume" style="--d:1">Продолжить</button><button class="st" id="quit" style="--d:2">В меню</button></div>
+ <div id="fade"></div>
 </div></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -68,7 +144,7 @@ function fit(){
  const wr=$('wrap'),aw=wr.clientWidth,ah=wr.clientHeight-8;
  if(aw<=0||ah<=0)return;
  let ratio=Math.min(2.2,Math.max(1.4,ah/aw)),w=Math.min(aw,ah/ratio,480),h=w*ratio;
- $('stage').style.width=w+'px';$('stage').style.height=h+'px';
+ $('stage').style.setProperty('--u',Math.max(.7,w/400).toFixed(3));$('stage').style.width=w+'px';$('stage').style.height=h+'px';
  const nh=W*ratio;
  if(P){const d=nh-H;P.y+=d;topY+=d;for(const o of plats)o.y+=d;for(const o of foes)o.y+=d;for(const o of shots)o.y+=d}
  H=nh;
@@ -167,13 +243,29 @@ function update(dt){
  if(P.y>H+40)end('Упал!');
 }
 function end(why){
- $('why').textContent=why;
  if(state!=='play')return;
+ $('why').textContent=why;
  earn();state='over';touches.clear();beep(400,.6,'triangle',80);
- const s=score(),rec=s>best;
- if(rec){best=s;try{localStorage.setItem('svet_best',best)}catch(e){}}
- $('result').textContent=(rec?'Новый рекорд: ':'Счёт: ')+s+(rec?'':'. Рекорд: '+best);
- $('over').hidden=false;
+ const sc=score(),prev=best,rec=recordBest();
+ $('final').textContent='0';$('earned').textContent='0';
+ $('rec').classList.toggle('show',rec);
+ $('bestline').textContent=rec?(prev?'Прошлый рекорд: '+prev:''):'Рекорд: '+best;
+ show('over');
+ countUp($('final'),sc,1100,350);countUp($('earned'),paid,900,700);
+ if(rec){confetti();setTimeout(()=>beep(700,.4,'triangle',1400),1400)}
+}
+function recordBest(){
+ if(score()<=best)return false;
+ best=score();try{localStorage.setItem('svet_best',best)}catch(e){}
+ $('best1').textContent=best;return true;
+}
+function countUp(el,to,ms,delay){
+ const t0=performance.now()+delay;
+ (function f(n){const u=Math.min(1,Math.max(0,(n-t0)/ms));el.textContent=Math.round(to*(1-Math.pow(1-u,3)));if(u<1)requestAnimationFrame(f)})(performance.now());
+}
+function confetti(){
+ const c=$('conf'),cols=['#ffd95a','#6fcf97','#ff8ae2','#7fe7ff','#e5604c'];c.textContent='';
+ for(let i=0;i<28;i++){const e=document.createElement('i');e.style.cssText=`left:${Math.random()*100}%;background:${cols[i%5]};--dx:${(Math.random()-.5)*160}px;animation-delay:${.5+Math.random()*.6}s;animation-duration:${1.6+Math.random()}s`;c.append(e)}
 }
 
 function oval(x,y,rx,ry,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);ctx.fill()}
@@ -257,56 +349,107 @@ function hero(x,y,f,t,k){
 
 /* монеты и магазин */
 function save(){try{localStorage.setItem('svet_shop',JSON.stringify({coins,owned,wear}))}catch(e){}}
-function wallet(){for(const e of document.querySelectorAll('.wallet'))e.textContent='Монеты: '+coins;$('coins').textContent=coins+' монет'}
+let shown=-1;
+function wallet(){
+ const bump=shown>=0&&coins!==shown;shown=coins;
+ for(const e of document.querySelectorAll('.wallet')){e.lastElementChild.textContent=coins;if(bump){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}}
+ $('coins').textContent=coins+' монет';
+}
 function earn(){const due=Math.floor(score()/100)*10;if(due>paid){coins+=due-paid;paid=due;save();wallet()}}
-let ask='',back='menu',previews=[];
-function shop(){
- const list=$('list'),top=list.scrollTop;list.textContent='';previews=[];
+let ask='',popId='',back='menu',previews=[];
+function shop(open){
+ const list=$('list'),top=list.scrollTop;list.textContent='';previews=[];list.classList.toggle('enter',!!open);
  for(const k of SKINS){
   const b=document.createElement('button'),c=document.createElement('canvas'),n=document.createElement('span'),m=document.createElement('small');
   c.width=c.height=180;n.textContent=k.name;
   const has=owned.includes(k.id);
   m.textContent=wear===k.id?'Надет':has?'Надеть':ask!==k.id?k.price+' монет':coins>=k.price?'Купить за '+k.price+'?':'Не хватает '+(k.price-coins);
-  b.className=wear===k.id?'on':ask===k.id?'ask':'';b.dataset.id=k.id;
+  b.className=(wear===k.id?'on':ask===k.id?'ask':'')+(!has&&coins<k.price?' lock':'')+(popId===k.id?' pop':'');b.dataset.id=k.id;b.style.setProperty('--i',SKINS.indexOf(k));
   b.onclick=()=>{
    if(owned.includes(k.id))wear=k.id;
-   else if(ask===k.id&&coins>=k.price){coins-=k.price;owned.push(k.id);wear=k.id;beep(500,.3,'triangle',1200)}
+   else if(ask===k.id&&coins>=k.price){coins-=k.price;owned.push(k.id);wear=k.id;popId=k.id;beep(500,.3,'triangle',1200)}
    else{ask=k.id;shop();return}
    ask='';save();wallet();shop();
   };
   b.append(c,n,m);list.append(b);previews.push([c.getContext('2d'),k]);
  }
- list.scrollTop=top;
+ list.scrollTop=top;popId='';
 }
-function show(id){for(const n of ['menu','over','shop','paused'])$(n).hidden=n!==id}
+function show(id){for(const n of ['menu','over','shop','paused','help'])$(n).classList.toggle('on',n===id)}
 function drawPreviews(t){
- if($('shop').hidden)return;
+ if(!$('shop').classList.contains('on'))return;
  const main=ctx;
  for(const [c,k] of previews){ctx=c;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,180,180);c.setTransform(2.2,0,0,2.2,90,90);hero(0,0,1,t,k)}
  ctx=main;
 }
 
+const FF=Array.from({length:18},()=>({x:Math.random()*W,y:Math.random()*600+40,p:Math.random()*6.28,s:.5+Math.random()}));
+let kick=-1e9;
+function cap(x,y,c){ctx.fillStyle='#e9dcc0';ctx.fillRect(x+PW/2-9,y+9,18,13);ctx.fillStyle=c;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,PW,13,[10,10,4,4]):ctx.rect(x,y,PW,13);ctx.fill();for(const k of [14,34,54])oval(x+k,y+6,4,2.5,'#fff6e8')}
+function trees(base,h,w,col,off){
+ ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(-3*w,H);
+ for(let x=-w-(off%w);x<W+w;x+=w){const i=Math.round((x+off)/w),v=(((i*37)%5)+5)%5*7;ctx.lineTo(x,base);ctx.lineTo(x+w/2,base-h-v);ctx.lineTo(x+w,base)}
+ ctx.lineTo(W+3*w,H);ctx.fill();
+}
+function drawMenu(t){
+ const k=skin(),gl=k.glow||'255,217,90';
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a1230');g.addColorStop(.55,'#173653');g.addColorStop(1,'#1c5249');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ for(const s of stars){const y=s.y*H/900;if(y<H*.6)oval(s.x,y,s.r,s.r,'rgba(255,255,240,'+(.25+.45*(.5+.5*Math.sin(t/650+s.x)))+')')}
+ const mx=322,my=H*.3,mg=ctx.createRadialGradient(mx,my,10,mx,my,90);mg.addColorStop(0,'rgba(244,239,208,.35)');mg.addColorStop(1,'rgba(244,239,208,0)');
+ ctx.fillStyle=mg;ctx.fillRect(mx-100,my-100,200,200);
+ oval(mx,my,32,32,'#f4efd0');oval(mx+13,my-9,28,28,'#173653');
+ trees(H*.66,70,52,'#10283a',t*.004);
+ trees(H*.74,80,60,'#0c2030',t*.008);
+ trees(H*.84,90,70,'#08161f',t*.014);
+ ctx.fillStyle='#061018';ctx.fillRect(0,H*.93,W,H);
+ const py=H*.56,S=1.5,hj=Math.min(80,H*.11)*(1+1.3*Math.max(0,1-(t-kick)/1600));
+ const u=(t%1100)/1100,h=hj*4*u*(1-u),near=Math.max(0,1-h/8);
+ const sx=1+.22*near,sy=h<8?1-.22*near:1+.06*h/hj,f=Math.floor(t/1100)%2?1:-1;
+ ctx.save();ctx.translate(W/2,py);ctx.scale(S,S);
+ cap(-PW/2,0,'#e5604c');
+ ctx.translate(0,-h);ctx.scale(sx,sy);hero(0,-17,f,t,k);
+ ctx.restore();
+ for(const q of FF){
+  const x=q.x+Math.sin(t/1300*q.s+q.p)*28,y=q.y*(H/700)+Math.cos(t/1700*q.s+q.p*2)*22,a=.5+.5*Math.sin(t/500+q.p);
+  oval(x,y,10,10,`rgba(${gl},${.12*a})`);oval(x,y,2.3,2.3,`rgba(255,250,200,${.4+.6*a})`);
+ }
+}
 function frame(t){
  const dt=Math.min(.05,(t-last)/1000||0);last=t;
  if(state==='play'){acc+=dt;while(acc>=STEP&&state==='play'){update(STEP);acc-=STEP}$('score').textContent=score();earn()}
- draw(t);drawPreviews(t);requestAnimationFrame(frame);
+ $('hud').classList.toggle('show',state==='play'||state==='pause');
+ if(state==='menu')drawMenu(t);else draw(t);
+ drawPreviews(t);requestAnimationFrame(frame);
 }
 function start(){
  audio();reset();paid=0;state='play';
  show('');$('score').textContent='0';
 }
-function pause(){if(state!=='play')return;state='pause';touches.clear();keys.l=keys.r=false;$('paused').hidden=false}
-function resume(){if(state!=='pause')return;audio();state='play';$('paused').hidden=true}
+function pause(){if(state!=='play')return;state='pause';touches.clear();keys.l=keys.r=false;show('paused')}
+function resume(){if(state!=='pause')return;audio();state='play';show('')}
+let launching=false;
+function launch(){
+ if(launching)return;launching=true;audio();
+ const f=$('fade');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');show('');
+ setTimeout(()=>{start();launching=false},220);
+}
 function shoot(){if(state!=='play'||cool>0)return;cool=.25;shots.push({x:P.x,y:P.y-34});beep(900,.1,'square',400)}
-function label(){$('snd').textContent=muted?'Звук: выкл':'Звук: вкл'}
+function label(){for(const b of document.querySelectorAll('.sndbtn'))b.textContent=muted?'Звук: выкл':'Звук: вкл'}
 
-$('play').onclick=$('again').onclick=start;
+$('play').onclick=$('again').onclick=launch;
 $('resume').onclick=resume;
-for(const b of document.querySelectorAll('.toShop'))b.onclick=()=>{back=state==='over'?'over':'menu';ask='';audio();wallet();shop();show('shop')};
+for(const b of document.querySelectorAll('.toShop'))b.onclick=()=>{back=state==='over'?'over':'menu';ask='';audio();wallet();shop(true);show('shop')};
 $('back').onclick=()=>show(back);
 $('home').onclick=()=>{state='menu';show('menu')};
+$('quit').onclick=()=>{recordBest();state='menu';show('menu')};
+$('helpbtn').onclick=()=>show('help');
+$('gotit').onclick=()=>show('menu');
+document.addEventListener('click',e=>{if(e.target.closest('button')){audio();beep(560,.06,'sine',760)}},true);
+addEventListener('pointerdown',e=>{if(state==='menu'&&$('menu').classList.contains('on')&&!e.target.closest('button')){kick=performance.now();audio();beep(350,.3,'triangle',1000)}});
+[...'Светлячок'].forEach((ch,i)=>{const e=document.createElement('span');e.className='ltr';e.textContent=ch;e.style.setProperty('--i',i);$('logo').append(e)});
 $('pause').onclick=()=>state==='pause'?resume():pause();
-$('snd').onclick=()=>{muted=!muted;label();try{localStorage.setItem('svet_mute',muted?'1':'0')}catch(e){}};
+for(const b of document.querySelectorAll('.sndbtn'))b.onclick=()=>{muted=!muted;label();try{localStorage.setItem('svet_mute',muted?'1':'0')}catch(e){}};
 
 /* Светлячок сдвигается ровно на столько, на сколько сдвинулся палец. Короткий тап без сдвига стреляет. */
 addEventListener('pointerdown',e=>{if(state==='play'&&!e.target.closest('button'))touches.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:e.timeStamp,moved:false})});
@@ -332,6 +475,6 @@ addEventListener('blur',pause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 addEventListener('resize',fit);
 label();wallet();
-if(best)$('best1').textContent='Рекорд: '+best;
+$('best1').textContent=best;
 fit();requestAnimationFrame(frame);
 </script>
