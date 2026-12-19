@@ -16,6 +16,7 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true); // рекорд
+        s.setMediaPlaybackRequiresUserGesture(false); // музыка и звуки
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
     }

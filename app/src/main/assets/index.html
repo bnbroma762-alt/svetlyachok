@@ -50,7 +50,7 @@ h1{margin:0;font-size:42px;font-weight:900;color:var(--glow)}
 @keyframes pop{from{opacity:0;transform:scale(.3)}}
 @keyframes buy{40%{transform:scale(1.12);box-shadow:0 0 28px rgba(111,207,151,.8)}}
 @keyframes bump{40%{transform:scale(1.18)}}
-@keyframes fall{to{transform:translate(var(--dx),900px) rotate(720deg)}}
+@keyframes fall{from{top:-16px}to{top:105%;transform:translateX(var(--dx)) rotate(720deg)}}
 @keyframes flash{0%{opacity:0}40%{opacity:1}100%{opacity:0}}
 button{transition:transform .12s,filter .12s}
 button:active{transform:scale(.94);filter:brightness(1.2)}
@@ -89,7 +89,8 @@ button:active{transform:scale(.94);filter:brightness(1.2)}
 .how{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;width:100%;max-width:310px;text-align:left}
 .how li{background:rgba(255,255,255,.06);border:2px solid #34507e;border-radius:14px;padding:9px 14px;display:flex;flex-direction:column}
 .how b{color:var(--glow);font-size:15px}.how span{color:var(--soft);font-size:13.5px;line-height:1.35}
-#help,#paused{background:rgba(9,16,33,.95)}
+#help,#paused,#leave{background:rgba(9,16,33,.95)}
+#leave{gap:14px}
 #quit{padding:10px 30px;font-size:16px;border-radius:14px}
 #hearts{display:flex;gap:3px;margin-top:4px}
 .heart{width:19px;height:18px;fill:#ff5d7a;stroke:#ff5d7a;stroke-width:1}
@@ -98,7 +99,12 @@ button:active{transform:scale(.94);filter:brightness(1.2)}
 #toast.go{animation:toast 1.5s ease-out}
 @keyframes toast{0%{opacity:0;transform:translateY(14px) scale(.8)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}
 @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-.top .sndbtn{font-size:13px;padding:4px 12px}
+.ib{width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;color:var(--glow)}
+.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib .x{opacity:0}.ib.off{color:#6a7a99}.ib.off .x{opacity:1}
+.icons .ib{width:40px;padding:0}
+.ibs{display:flex;gap:8px}.top .ib{width:38px;height:38px;border-radius:50%;background:rgba(10,20,45,.72)}
+.danger{background:transparent;border-color:#d9556a;color:#ff8fa3;padding:11px 26px;font-size:16px;border-radius:14px}
 #upg{justify-content:flex-start;padding:16px 12px;gap:10px;background:#091021}
 #upg h2{margin:0;font-size:28px;color:var(--glow)}
 #ulist{flex:1;min-height:0;width:100%;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:8px}
@@ -120,9 +126,9 @@ button:active{transform:scale(.94);filter:brightness(1.2)}
 </style>
 <div id="wrap"><div id="stage">
  <canvas id="c"></canvas>
- <div class="hud" id="hud"><div><div id="score">0</div><span id="coins">0 монет</span><div id="hearts"></div></div><div class="icons"><button class="sndbtn">Звук: вкл</button><button id="pause">Пауза</button></div></div>
+ <div class="hud" id="hud"><div><div id="score">0</div><span id="coins">0 монет</span><div id="hearts"></div></div><div class="icons"><button class="ib sfxbtn" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6"/><path class="x" d="M3 3l18 18"/></svg></button><button class="ib musbtn" aria-label="Музыка"><svg viewBox="0 0 24 24"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path class="x" d="M3 3l18 18"/></svg></button><button id="pause">Пауза</button></div></div>
  <div class="screen on" id="menu">
-  <div class="top st"><span class="chip wallet"><i class="coin"></i><b>0</b></span><button class="chip sndbtn">Звук: вкл</button><span class="chip">Рекорд&nbsp;<b id="best1">0</b></span></div>
+  <div class="top st"><span class="chip wallet"><i class="coin"></i><b>0</b></span><span class="ibs"><button class="ib sfxbtn" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6"/><path class="x" d="M3 3l18 18"/></svg></button><button class="ib musbtn" aria-label="Музыка"><svg viewBox="0 0 24 24"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path class="x" d="M3 3l18 18"/></svg></button></span><span class="chip">Рекорд&nbsp;<b id="best1">0</b></span></div>
   <div class="titlebox"><h1 class="logo" id="logo" aria-label="Светлячок"></h1><p class="tag st" style="--d:6">Прыгай по грибам к луне</p></div>
   <div class="menubtm">
    <button class="big st" id="play" style="--d:4">Играть</button>
@@ -157,6 +163,7 @@ button:active{transform:scale(.94);filter:brightness(1.2)}
   <button class="big st" id="gotit" style="--d:6">Понятно</button>
  </div>
  <div class="screen" id="paused"><h1 class="st">Пауза</h1><button class="big st" id="resume" style="--d:1">Продолжить</button><button class="st" id="quit" style="--d:2">В меню</button></div>
+ <div class="screen" id="leave"><h1 class="st">Выйти в меню?</h1><p class="st" style="--d:1">Прогресс этого забега не сохранится: счёт не попадёт в рекорд. Монеты, которые уже начислены, останутся у тебя.</p><button class="big st" id="leaveNo" style="--d:2">Продолжить игру</button><button class="danger st" id="leaveYes" style="--d:3">Выйти без сохранения</button></div>
  <div id="toast"></div>
  <div id="fade"></div>
 </div></div>
@@ -176,8 +183,8 @@ const UPG=[
  {id:'coin',name:'Больше монет',max:5,price:[200,500,1000,2000,3500],lab:'Бонус',eff:l=>'+'+10*l+'%',icon:'<circle cx="12" cy="12" r="8"/><path d="M9 12h6M12 9v6"/>'},
  {id:'grip',name:'Липкие лапки',max:4,price:[100,250,500,1000],lab:'Зона посадки',eff:l=>'+'+4*l+' px',icon:'<path d="M4 14c0-4 3-7 8-7s8 3 8 7z"/><path d="M12 14v6"/>'}
 ];
-let up={jump:0,lives:0,spark:0,dand:0,coin:0,grip:0},lives=0,inv=0,H=700,state='menu',P,plats,foes,shots,climbed,topY,best=0,kills=0,keys={l:false,r:false},touches=new Map(),muted=false,coins=0,owned=['fire'],wear='fire',paid=0,actx=null,acc=0,last=0,cool=0;
-try{best=+localStorage.getItem('svet_best')||0;muted=localStorage.getItem('svet_mute')==='1'}catch(e){}
+let musOn=true,up={jump:0,lives:0,spark:0,dand:0,coin:0,grip:0},lives=0,inv=0,calm=0,H=700,state='menu',P,plats,foes,shots,climbed,topY,best=0,kills=0,keys={l:false,r:false},touches=new Map(),muted=false,coins=0,owned=['fire'],wear='fire',paid=0,actx=null,acc=0,last=0,cool=0;
+try{best=+localStorage.getItem('svet_best')||0;muted=localStorage.getItem('svet_mute')==='1';musOn=localStorage.getItem('svet_music')!=='0'}catch(e){}
 try{const d=JSON.parse(localStorage.getItem('svet_shop'));if(d){coins=+d.coins||0;owned=d.owned||owned;wear=d.wear||wear;Object.assign(up,d.up||{})}}catch(e){}
 const stars=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*900,r:Math.random()*1.5+.4}));
 
@@ -209,26 +216,97 @@ function spawn(){
   else{const b=Math.random();if(b<.06)p.item='spring';else if(b<.072&&climbed>500)p.item='puff'}
   plats.push(p);
   if(gap>65&&Math.random()<.12+.2*hard)plats.push({x:rnd(0,W-PW),y:prev-gap/2,type:'leaf',vx:0,item:null});
-  if(climbed>1500&&foes.every(f=>Math.abs(f.y-topY)>450)&&Math.random()<.07+.05*hard)
+  if(climbed>1500&&calm<=0&&foes.every(f=>Math.abs(f.y-topY)>450)&&Math.random()<.07+.05*hard)
    foes.push({x:(p.x+PW/2+W/2+rnd(-60,60))%W,y:topY-gap*.3,t:rnd(0,6),dead:false,vy:0});
  }
 }
 function reset(){
- P={x:W/2,y:H-150,vx:0,vy:-J(),face:1,fly:0};lives=up.lives;inv=0;hearts();
+ P={x:W/2,y:H-150,vx:0,vy:-J(),face:1,fly:0};lives=up.lives;inv=0;calm=0;hearts();
  plats=[{x:W/2-PW/2,y:H-105,type:'cap',vx:0,item:null}];
  foes=[];shots=[];climbed=0;kills=0;topY=H-105;cool=0;acc=0;
  spawn();
 }
 function score(){return Math.floor(climbed/10)+kills*50}
 
-function beep(f,t,type,to){
+/* Звук. Всё синтезируется в коде: без файлов, работает без интернета. */
+let sfxBus=null,musBus=null,noiseBuf=null,musTimer=0,musNext=0,musStep=0,musLast='',lastDing=0;
+function tone(f0,f1,t,type,vol,delay){
  if(muted||!actx)return;
- const o=actx.createOscillator(),g=actx.createGain(),n=actx.currentTime;
- o.type=type||'sine';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to||f,n+t);
- g.gain.setValueAtTime(.08,n);g.gain.exponentialRampToValueAtTime(.001,n+t);
- o.connect(g).connect(actx.destination);o.start(n);o.stop(n+t);
+ const n=actx.currentTime+(delay||0),o=actx.createOscillator(),g=actx.createGain();
+ o.type=type||'sine';o.frequency.setValueAtTime(f0,n);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1||f0),n+t);
+ g.gain.setValueAtTime(vol==null?.08:vol,n);g.gain.exponentialRampToValueAtTime(.001,n+t);
+ o.connect(g).connect(sfxBus);o.start(n);o.stop(n+t+.02);
 }
-function audio(){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}}
+function beep(f,t,type,to){tone(f,to,t,type,.2)}
+function whoosh(t,f0,f1,vol){
+ if(muted||!actx)return;
+ const n=actx.currentTime,s=actx.createBufferSource(),f=actx.createBiquadFilter(),g=actx.createGain();
+ s.buffer=noiseBuf;s.loop=true;f.type='bandpass';f.Q.value=1.2;
+ f.frequency.setValueAtTime(f0,n);f.frequency.exponentialRampToValueAtTime(f1,n+t);
+ g.gain.setValueAtTime(.001,n);g.gain.linearRampToValueAtTime(vol,n+t*.3);g.gain.exponentialRampToValueAtTime(.001,n+t);
+ s.connect(f).connect(g).connect(sfxBus);s.start(n);s.stop(n+t+.02);
+}
+function sfxJump(){const k=.95+Math.random()*.1;tone(280*k,560*k,.14,'sine',.45);tone(560*k,900*k,.06,'triangle',.14)}
+function sfxSpring(){tone(200,900,.35,'sine',.3);tone(210,1300,.3,'triangle',.12,.02);tone(500,1500,.1,'square',.07,.08)}
+function sfxPuff(){whoosh(.9,300,3200,.6);tone(300,900,.5,'triangle',.18)}
+function sfxPew(){tone(1100,300,.12,'square',.22)}
+function sfxDing(){const n=performance.now();if(n-lastDing<140)return;lastDing=n;tone(1320,1320,.09,'square',.09);tone(1760,1760,.18,'square',.08,.07)}
+
+/* Музыка: 128 ударов в минуту, Am - F - C - G, мелодия, бас, барабаны. */
+const STEP_S=60/128/2;
+const BASS=[45,41,48,43],ARP=[[69,72,76],[65,69,72],[60,64,67],[67,71,74]];
+const MEL=[[76,0,79,76,0,74,72,0,74,0,76,0,72,0,0,0],[72,0,76,72,0,81,79,0,77,0,76,0,72,0,0,0],
+           [79,0,84,79,0,76,79,0,76,0,74,0,72,0,0,0],[74,0,79,74,0,71,74,0,76,0,74,0,79,0,0,0]];
+const mf=m=>440*Math.pow(2,(m-69)/12);
+function note(m,t,len,type,vol){
+ const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=mf(m);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+ o.connect(g).connect(musBus);o.start(t);o.stop(t+len+.02);
+}
+function drumNoise(t,len,type,freq,vol){
+ const s=actx.createBufferSource(),f=actx.createBiquadFilter(),g=actx.createGain();
+ s.buffer=noiseBuf;f.type=type;f.frequency.value=freq;
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+ s.connect(f).connect(g).connect(musBus);s.start(t);s.stop(t+len+.01);
+}
+function kickDrum(t){
+ const o=actx.createOscillator(),g=actx.createGain();
+ o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);
+ g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.0001,t+.16);
+ o.connect(g).connect(musBus);o.start(t);o.stop(t+.18);
+}
+function musicStep(i,t){
+ const bar=Math.floor(i/16)%4,s=i%16,m=MEL[bar][s];
+ if(m)note(m,t,STEP_S*1.8,'square',.045);
+ if(s%2===0)note(BASS[bar]+(s%4===2?12:0),t,STEP_S*1.6,'triangle',.16);
+ if(s%2===1)note(ARP[bar][(s>>1)%3],t,STEP_S*.9,'square',.018);
+ if(s%8===0||s%8===4)kickDrum(t);
+ if(s%8===2||s%8===6)drumNoise(t,.1,'bandpass',1800,.1);
+ if(s%2===1)drumNoise(t,.04,'highpass',7000,.045);
+}
+function musicStart(){
+ if(!actx||musTimer||!musOn)return;
+ musNext=actx.currentTime+.15;musStep=0;
+ musTimer=setInterval(()=>{
+  if(!musOn||!actx)return;
+  if(musNext<actx.currentTime-.1)musNext=actx.currentTime+.05;
+  while(musNext<actx.currentTime+.35){musicStep(musStep,musNext);musNext+=STEP_S;musStep=(musStep+1)%64}
+ },80);
+ musFade();
+}
+function musicStop(){clearInterval(musTimer);musTimer=0;if(musBus)musBus.gain.setTargetAtTime(0,actx.currentTime,.1)}
+function musFade(){if(!musBus||!musOn)return;const v={play:.55,pause:.15,leave:.15,over:.35}[state]!=null?{play:.55,pause:.15,leave:.15,over:.35}[state]:.45;musBus.gain.setTargetAtTime(v,actx.currentTime,.3)}
+function audio(){
+ try{
+  if(!actx){
+   actx=new(window.AudioContext||window.webkitAudioContext)();
+   const comp=actx.createDynamicsCompressor();comp.connect(actx.destination);
+   sfxBus=actx.createGain();sfxBus.connect(comp);musBus=actx.createGain();musBus.gain.value=0;musBus.connect(comp);
+   noiseBuf=actx.createBuffer(1,actx.sampleRate,actx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  }
+  actx.resume();musicStart();
+ }catch(e){}
+}
 
 /* расстояние по горизонтали с учётом перехода через край экрана */
 const dx=(a,b)=>{let d=Math.abs(a-b)%W;return d>W/2?W-d:d};
@@ -239,6 +317,7 @@ function update(dt){
  if(dir)P.face=dir;
  P.x=(P.x+P.vx*dt+W)%W;
  cool-=dt;if(inv>0)inv-=dt;
+ if(P.fly>0)calm=1.3;else if(calm>0)calm-=dt;
  const oldY=P.y;
  if(P.fly>0){P.fly-=dt;P.vy=-900}else P.vy+=G*dt;
  P.y+=P.vy*dt;
@@ -248,12 +327,12 @@ function update(dt){
   if(p.broken){p.y+=260*dt;continue}
   if(P.fly>0)continue;
   const near=dx(P.x,p.x+PW/2);
-  if(p.item==='puff'&&near<28&&Math.abs(P.y-16-(p.y-18))<30){p.item=null;P.fly=2.2+.5*up.dand;beep(300,.6,'triangle',900);continue}
+  if(p.item==='puff'&&near<28&&Math.abs(P.y-16-(p.y-18))<30){p.item=null;P.fly=2.2+.5*up.dand;calm=1.3;for(const f of foes)f.dead=true;sfxPuff();continue}
   if(P.vy>0&&oldY<=p.y&&P.y>=p.y&&near<PW/2+12+4*up.grip){
    if(p.type==='leaf'){p.broken=true;beep(180,.15,'square',70);continue}
    P.y=p.y;
-   if(p.item==='spring'&&near<24){P.vy=-SP();beep(350,.3,'triangle',1100)}
-   else{P.vy=-J();beep(420,.1,'sine',620)}
+   if(p.item==='spring'&&near<24){P.vy=-SP();sfxSpring()}
+   else{P.vy=-J();sfxJump()}
   }
  }
 
@@ -267,7 +346,7 @@ function update(dt){
   f.t+=dt;
   if(f.dead){f.vy+=G*dt;f.y+=f.vy*dt;continue}
   if(dx(P.x,f.x)<32&&Math.abs((P.y-16)-f.y)<30){
-   if(P.fly>0){f.dead=true;kills++}
+   if(P.fly>0){}
    else if(P.vy>0&&oldY-16<f.y){f.dead=true;kills++;P.vy=-J();beep(600,.2,'sawtooth',90)}
    else if(inv>0){}
    else if(lives>0){lives--;inv=1.8;f.dead=true;P.vy=-J()*.8;hearts();toast('Паук! Минус жизнь');beep(220,.4,'sawtooth',70)}
@@ -294,7 +373,7 @@ function end(why){
  earn();state='over';touches.clear();beep(400,.6,'triangle',80);
  const sc=score(),prev=best,rec=recordBest();
  $('final').textContent='0';$('earned').textContent='0';
- $('rec').classList.toggle('show',rec);
+ $('conf').textContent='';$('rec').classList.toggle('show',rec);
  $('bestline').textContent=rec?(prev?'Прошлый рекорд: '+prev:''):'Рекорд: '+best;
  show('over');
  countUp($('final'),sc,1100,350);countUp($('earned'),paid,900,700);
@@ -309,8 +388,9 @@ function countUp(el,to,ms,delay){
  const t0=performance.now()+delay;
  (function f(n){const u=Math.min(1,Math.max(0,(n-t0)/ms));el.textContent=Math.round(to*(1-Math.pow(1-u,3)));if(u<1)requestAnimationFrame(f)})(performance.now());
 }
+let confT=0;
 function confetti(){
- const c=$('conf'),cols=['#ffd95a','#6fcf97','#ff8ae2','#7fe7ff','#e5604c'];c.textContent='';
+ const c=$('conf'),cols=['#ffd95a','#6fcf97','#ff8ae2','#7fe7ff','#e5604c'];c.textContent='';clearTimeout(confT);confT=setTimeout(()=>{c.textContent=''},4500);
  for(let i=0;i<28;i++){const e=document.createElement('i');e.style.cssText=`left:${Math.random()*100}%;background:${cols[i%5]};--dx:${(Math.random()-.5)*160}px;animation-delay:${.5+Math.random()*.6}s;animation-duration:${1.6+Math.random()}s`;c.append(e)}
 }
 
@@ -402,7 +482,7 @@ function wallet(){
  for(const e of document.querySelectorAll('.wallet')){e.lastElementChild.textContent=coins;if(bump){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}}
  $('coins').textContent=coins+' монет';
 }
-function earn(){const due=Math.floor(Math.floor(score()/100)*10*(1+.1*up.coin));if(due>paid){coins+=due-paid;paid=due;save();wallet()}}
+function earn(){const due=Math.floor(Math.floor(score()/100)*10*(1+.1*up.coin));if(due>paid){coins+=due-paid;paid=due;save();wallet();if(state==='play')sfxDing()}}
 let ask='',popId='',back='menu',previews=[];
 function shop(open){
  const list=$('list'),top=list.scrollTop;list.textContent='';previews=[];list.classList.toggle('enter',!!open);
@@ -451,7 +531,7 @@ function upgrades(open){
  });
  list.scrollTop=top;popU='';
 }
-function show(id){for(const n of ['menu','over','shop','upg','paused','help'])$(n).classList.toggle('on',n===id)}
+function show(id){for(const n of ['menu','over','shop','upg','paused','leave','help'])$(n).classList.toggle('on',n===id)}
 function drawPreviews(t){
  if(!$('shop').classList.contains('on'))return;
  const main=ctx;
@@ -495,6 +575,7 @@ function frame(t){
  const dt=Math.min(.05,(t-last)/1000||0);last=t;
  if(state==='play'){acc+=dt;while(acc>=STEP&&state==='play'){update(STEP);acc-=STEP}$('score').textContent=score();earn()}
  $('hud').classList.toggle('show',state==='play'||state==='pause');
+ if(state!==musLast){musLast=state;musFade()}
  if(state==='menu')drawMenu(t);else draw(t);
  drawPreviews(t);requestAnimationFrame(frame);
 }
@@ -510,8 +591,11 @@ function launch(){
  const f=$('fade');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');show('');
  setTimeout(()=>{start();launching=false},220);
 }
-function shoot(){if(state!=='play'||cool>0)return;cool=CD[up.spark];shots.push({x:P.x,y:P.y-34});beep(900,.1,'square',400)}
-function label(){for(const b of document.querySelectorAll('.sndbtn'))b.textContent=muted?'Звук: выкл':'Звук: вкл'}
+function shoot(){if(state!=='play'||cool>0)return;cool=CD[up.spark];shots.push({x:P.x,y:P.y-34});sfxPew()}
+function label(){
+ for(const b of document.querySelectorAll('.sfxbtn')){b.classList.toggle('off',muted);b.setAttribute('aria-pressed',!muted)}
+ for(const b of document.querySelectorAll('.musbtn')){b.classList.toggle('off',!musOn);b.setAttribute('aria-pressed',musOn)}
+}
 
 $('play').onclick=$('again').onclick=launch;
 $('resume').onclick=resume;
@@ -520,14 +604,18 @@ $('back').onclick=()=>show(back);
 $('backU').onclick=()=>show(back);
 for(const b of document.querySelectorAll('.toUpg'))b.onclick=()=>{back=state==='over'?'over':'menu';audio();wallet();upgrades(true);show('upg')};
 $('home').onclick=()=>{state='menu';show('menu')};
-$('quit').onclick=()=>{recordBest();state='menu';show('menu')};
+$('quit').onclick=()=>show('leave');
+$('leaveNo').onclick=resume;
+$('leaveYes').onclick=()=>{state='menu';show('menu')};
 $('helpbtn').onclick=()=>show('help');
 $('gotit').onclick=()=>show('menu');
 document.addEventListener('click',e=>{if(e.target.closest('button')){audio();beep(560,.06,'sine',760)}},true);
+addEventListener('pointerdown',()=>audio());
 addEventListener('pointerdown',e=>{if(state==='menu'&&$('menu').classList.contains('on')&&!e.target.closest('button')){kick=performance.now();audio();beep(350,.3,'triangle',1000)}});
 [...'Светлячок'].forEach((ch,i)=>{const e=document.createElement('span');e.className='ltr';e.textContent=ch;e.style.setProperty('--i',i);$('logo').append(e)});
 $('pause').onclick=()=>state==='pause'?resume():pause();
-for(const b of document.querySelectorAll('.sndbtn'))b.onclick=()=>{muted=!muted;label();try{localStorage.setItem('svet_mute',muted?'1':'0')}catch(e){}};
+for(const b of document.querySelectorAll('.sfxbtn'))b.onclick=()=>{muted=!muted;label();try{localStorage.setItem('svet_mute',muted?'1':'0')}catch(e){}};
+for(const b of document.querySelectorAll('.musbtn'))b.onclick=()=>{musOn=!musOn;label();try{localStorage.setItem('svet_music',musOn?'1':'0')}catch(e){}if(musOn){audio();musicStart();musFade()}else if(actx)musicStop()};
 
 /* Светлячок сдвигается ровно на столько, на сколько сдвинулся палец. Короткий тап без сдвига стреляет. */
 addEventListener('pointerdown',e=>{if(state==='play'&&!e.target.closest('button'))touches.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:e.timeStamp,moved:false})});
@@ -550,7 +638,10 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{if(map[e.code])keys[map[e.code]]=false});
 addEventListener('blur',pause);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){pause();if(actx)actx.suspend().catch(()=>{})}
+ else if(actx&&actx.state==='suspended')actx.resume().catch(()=>{});
+});
 addEventListener('resize',fit);
 label();wallet();
 $('best1').textContent=best;
