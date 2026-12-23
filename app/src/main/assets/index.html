@@ -134,6 +134,11 @@ button:active{transform:scale(.94);filter:brightness(1.2)}
 @keyframes shine{50%{box-shadow:0 0 26px 6px rgba(255,217,90,.85);transform:scale(1.15)}}
 .logo.boom .ltr{animation:scatter 1.6s ease-in-out both!important}
 .chip.shine{animation:shine .9s ease-in-out 2}
+#hermit{justify-content:flex-start;padding:16px 12px;gap:10px;background:radial-gradient(ellipse at 50% 35%,#16223f,#070b17 75%)}
+#hermit h2{margin:0;font-size:28px;color:#c9d2e6}
+#hc{width:260px;height:220px;max-width:80%}
+#hsay{min-height:96px;width:100%;max-width:330px;box-sizing:border-box;background:rgba(255,255,255,.07);border:2px solid #34507e;border-radius:16px;padding:12px 14px;font-size:16px;line-height:1.4;text-align:left}
+#hnext{margin-top:auto;margin-bottom:10px}
 #stage.adm #toast{top:auto;bottom:4%}
 #fade{position:absolute;inset:0;background:var(--night);opacity:0;pointer-events:none}
 #fade.go{animation:flash .5s ease-in-out}
@@ -165,6 +170,12 @@ button:active{transform:scale(.94);filter:brightness(1.2)}
  <div class="screen" id="upg">
   <div class="shophead st"><button id="backU">‹ Назад</button><h2>Прокачка</h2><span class="chip wallet"><i class="coin"></i><b>0</b></span></div>
   <div id="ulist"></div>
+ </div>
+ <div class="screen" id="hermit">
+  <div class="shophead st"><button id="hback">‹ Назад</button><h2>Старик</h2><span></span></div>
+  <canvas id="hc" width="260" height="220"></canvas>
+  <div id="hsay"></div>
+  <button id="hnext" class="big">Дальше</button>
  </div>
  <div class="screen" id="admin">
   <div class="shophead st"><button id="backA">‹ Назад</button><h2>Админ</h2><span class="chip wallet"><i class="coin"></i><b>0</b></span></div>
@@ -205,10 +216,9 @@ const UPG=[
 let musOn=true,up={jump:0,lives:0,spark:0,dand:0,coin:0,grip:0},lives=0,inv=0,calm=0,H=700,state='menu',P,plats,foes,shots,climbed,topY,best=0,kills=0,keys={l:false,r:false},touches=new Map(),muted=false,coins=0,owned=['fire'],wear='fire',paid=0,actx=null,acc=0,last=0,cool=0;
 try{best=+localStorage.getItem('svet_best')||0;muted=localStorage.getItem('svet_mute')==='1';musOn=localStorage.getItem('svet_music')!=='0'}catch(e){}
 const taps={};
-let S={eggs:{logo:0,hero:0,rec:0,lucky:0},open:0,god:0,skin:0},flip=-1e9;
-try{const d=JSON.parse(localStorage.getItem('svet_secret'));if(d){Object.assign(S.eggs,d.eggs||{});S.open=d.open?1:0;S.god=d.god?1:0;S.skin=d.skin?1:0}}catch(e){}
+let S={stage:0,open:0,god:0,skin:0},flip=-1e9;
+try{const d=JSON.parse(localStorage.getItem('svet_secret'));if(d){S.open=d.open?1:0;S.god=d.god?1:0;S.skin=d.skin?1:0;S.stage=typeof d.stage==='number'?d.stage:(d.open?9:0);if(S.stage>=9)S.open=1}}catch(e){}
 function saveS(){try{localStorage.setItem('svet_secret',JSON.stringify(S))}catch(e){}}
-const eggCount=()=>Object.values(S.eggs).filter(Boolean).length;
 try{const d=JSON.parse(localStorage.getItem('svet_shop'));if(d){coins=+d.coins||0;owned=d.owned||owned;wear=d.wear||wear;Object.assign(up,d.up||{})}}catch(e){}
 const stars=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*900,r:Math.random()*1.5+.4}));
 
@@ -563,14 +573,13 @@ function multi(key,need,gap,fn){
  q.n=(n-q.t<gap)?q.n+1:1;q.t=n;
  if(q.n>=need){q.n=0;fn()}
 }
-function foundEgg(k,msg){
- const first=!S.eggs[k];S.eggs[k]=1;saveS();const n=eggCount();
- toast(first?msg+' Секретов: '+n+' из 4':msg);
- if(first){tone(660,1320,.25,'triangle',.3);tone(880,1760,.3,'triangle',.25,.12);if(n===4)setTimeout(()=>toast('Все секреты найдены. Луна теперь отзовётся'),2000)}
+function step(need,msg){
+ if(S.stage!==need)return false;
+ S.stage=need+1;saveS();toast(msg+' Загляни к старику');
+ tone(660,1320,.25,'triangle',.3);tone(880,1760,.3,'triangle',.25,.12);return true;
 }
 function openAdmin(){
- const n=eggCount();
- if(n<4){toast('Луна молчит. Секретов найдено: '+n+' из 4');tone(220,150,.4,'sine',.25);return}
+ if(S.stage<9)return;
  if(!S.open){S.open=1;saveS()}
  tone(400,1600,.5,'triangle',.3);wallet();adminRender(true);show('admin');
 }
@@ -604,7 +613,7 @@ function adminRender(open){
  row('<path d="M6 7h12M9 7V4h6v3M8 7l1 13h6l1-13"/>','Сбросить всё','Монеты, скины, прокачка и рекорд. Секреты и админка остаются.','Сброс',()=>{coins=0;owned=['fire'];wear='fire';for(const u of UPG)up[u.id]=0;best=0;try{localStorage.removeItem('svet_best')}catch(e){}$('best1').textContent=0;save();wallet();toast('Всё сброшено');adminRender()},{sure:1});
  list.scrollTop=top;
 }
-function show(id){$('stage').classList.toggle('adm',id==='admin');for(const n of ['menu','over','shop','upg','admin','paused','leave','help'])$(n).classList.toggle('on',n===id)}
+function show(id){$('stage').classList.toggle('adm',id==='admin');for(const n of ['menu','over','shop','upg','admin','hermit','paused','leave','help'])$(n).classList.toggle('on',n===id)}
 function drawPreviews(t){
  if(!$('shop').classList.contains('on'))return;
  const main=ctx;
@@ -648,11 +657,11 @@ function drawMenu(t){
 }
 function frame(t){
  const dt=Math.min(.05,(t-last)/1000||0);last=t;
- if(state==='play'){acc+=dt;while(acc>=STEP&&state==='play'){update(STEP);acc-=STEP}$('score').textContent=score();earn();if(!S.eggs.lucky&&score()>=777)foundEgg('lucky','Счастливое число 777!')}
+ if(state==='play'){acc+=dt;while(acc>=STEP&&state==='play'){update(STEP);acc-=STEP}$('score').textContent=score();earn();if(S.stage===5&&score()>=777)step(5,'Счастливое число 777!')}
  $('hud').classList.toggle('show',state==='play'||state==='pause');
  if(state!==musLast){musLast=state;musFade()}
  if(state==='menu')drawMenu(t);else draw(t);
- drawPreviews(t);requestAnimationFrame(frame);
+ drawPreviews(t);drawHermit(t);requestAnimationFrame(frame);
 }
 function start(){
  audio();reset();paid=0;state='play';
@@ -690,25 +699,95 @@ addEventListener('pointerdown',e=>{
  if(state!=='menu'||!$('menu').classList.contains('on')||e.target.closest('button'))return;
  const r=$('stage').getBoundingClientRect(),gx=(e.clientX-r.left)/r.width*W,gy=(e.clientY-r.top)/r.height*H;
  audio();
- if(Math.hypot(gx-322,gy-H*.3)<46){
+ if(S.stage>=9&&Math.hypot(gx-322,gy-H*.3)<46){
   multi('moon',7,1200,openAdmin);
   const n=taps.moon?taps.moon.n:0;if(n)tone(260+n*70,260+n*70,.12,'sine',.3);
   return;
  }
  if(taps.moon)taps.moon.n=0;
  kick=performance.now();beep(350,.3,'triangle',1000);
- if(Math.abs(gx-W/2)<55&&gy>H*.56-150&&gy<H*.56+15)multi('hero',10,800,()=>{flip=performance.now();foundEgg('hero','Сальто!')});
+ if(Math.abs(gx-W/2)<55&&gy>H*.56-150&&gy<H*.56+15){if(S.stage===3)multi('hero',10,800,()=>{flip=performance.now();step(3,'Сальто!')})};
 });
-$('logo').addEventListener('click',()=>multi('logo',5,700,()=>{
+$('logo').addEventListener('click',()=>S.stage===1&&multi('logo',5,700,()=>{
  for(const e of document.querySelectorAll('#logo .ltr')){e.style.setProperty('--dx',(Math.random()-.5)*300+'px');e.style.setProperty('--dy',(Math.random()-.5)*380+'px');e.style.setProperty('--r',(Math.random()-.5)*720+'deg')}
  $('logo').classList.add('boom');setTimeout(()=>$('logo').classList.remove('boom'),1700);
- foundEgg('logo','Светлячки разлетелись!');
+ step(1,'Светлячки разлетелись!');
 }));
-$('bestchip').addEventListener('click',()=>multi('rec',3,800,()=>{
+$('bestchip').addEventListener('click',()=>S.stage===7&&multi('rec',3,800,()=>{
  const c=$('bestchip');c.classList.remove('shine');void c.offsetWidth;c.classList.add('shine');setTimeout(()=>c.classList.remove('shine'),2000);
- foundEgg('rec','Золотой рекорд!');
+ step(7,'Золотой рекорд!');
 }));
 $('backA').onclick=()=>show('menu');
+/* Старый светлячок. Прячется за экраном скинов: нужно провести пальцем вбок */
+const OLD={id:'old',back:'#8d939d',head:'#474c57',wing:'205,215,230',glow:'190,200,225'};
+let hLines=[],hi=0,hTxt='',hPos=0,hTimer=0,hAfter=null,hDie=-1,hSkinT=0;
+const HERMIT={
+ 0:{l:['Хм... Ты долистал досюда. Редкий гость.','Я старый светлячок. Светил ещё тогда, когда этих грибов не было.','Есть дело. Делай по порядку, не вразнобой, иначе ничего не выйдет.','Первое: быстро ткни по названию игры в меню. Раз пять подряд.'],to:1},
+ 1:{l:['Первое задание ещё не сделано.','Название игры в меню. Пять быстрых тапов. Буквы сами всё скажут.']},
+ 2:{l:['Слышал, как разлетелись буквы. Неплохо.','Второе: светлячок в меню. Десять быстрых тапов по нему, и он покажет, на что способен.'],to:3},
+ 3:{l:['Светлячок в меню. Десять быстрых тапов подряд.']},
+ 4:{l:['Ха! Сальто. Мне в молодости такое не давалось.','Третье: доберись до 777 очков за один забег. Это счастливое число.'],to:5},
+ 5:{l:['777 очков за один забег. Меньше не считается.']},
+ 6:{l:['Семьсот семьдесят семь... Я в тебя верил.','Четвёртое, последнее: плашка с рекордом. Три быстрых тапа по ней.'],to:7},
+ 7:{l:['Плашка «Рекорд» в верхнем углу меню. Три быстрых тапа.']},
+ 8:{l:['Всё выполнено. Значит, не зря ждал.','Слушай внимательно. Моё время вышло, свет уже еле держится.','Тапни по луне семь раз подряд. И появится то, что я хранил для достойного.','Свети... за меня...'],to:9,die:1},
+ 9:{l:[]}
+};
+function say(txt){
+ clearInterval(hTimer);hTxt=txt;hPos=0;$('hsay').textContent='';
+ hTimer=setInterval(()=>{hPos++;$('hsay').textContent=hTxt.slice(0,hPos);if(hPos%3===0)tone(300+Math.random()*60,300,.04,'square',.05);if(hPos>=hTxt.length)clearInterval(hTimer)},28);
+}
+function openHermit(){
+ hDie=-1;const q=HERMIT[S.stage];hLines=q.l;hi=0;show('hermit');
+ if(S.stage>=9){$('hsay').textContent='Здесь пусто. Только ветер и лунный свет.';$('hnext').hidden=true;return}
+ $('hnext').hidden=false;$('hnext').textContent=hLines.length>1?'Дальше':'Понял';say(hLines[0]);
+}
+$('hnext').onclick=()=>{
+ audio();
+ if(S.stage>=9&&!hLines.length){shop();show('shop');return}
+ if(hPos<hTxt.length){clearInterval(hTimer);hPos=hTxt.length;$('hsay').textContent=hTxt;return}
+ const q=HERMIT[S.stage];
+ if(hi<hLines.length-1){hi++;$('hnext').textContent=hi===hLines.length-1?(q.die?'...':'Понял'):'Дальше';say(hLines[hi]);return}
+ if(q.to!==undefined){
+  S.stage=q.to;saveS();
+  if(q.die){hDie=performance.now();$('hnext').hidden=true;clearInterval(hTimer);$('hsay').textContent='';
+   tone(500,60,2.4,'sine',.25);setTimeout(()=>{$('hsay').textContent='Старый светлячок угас.';$('hnext').hidden=false;$('hnext').textContent='Назад';hLines=[];hi=0;hDie=-1;S.open=1;saveS()},2800);return}
+ }
+ shop();show('shop');
+};
+$('hback').onclick=()=>{shop();show('shop')};
+function drawHermit(t){
+ if(!$('hermit').classList.contains('on'))return;
+ const main=ctx,c=$('hc').getContext('2d');ctx=c;
+ c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,260,220);
+ const dead=S.stage>=9&&hDie<0;
+ if(dead){
+  c.setTransform(1,0,0,1,130,150);
+  oval(0,40,46,8,'rgba(0,0,0,.35)');
+  c.fillStyle='#8a90a0';c.beginPath();c.roundRect?c.roundRect(-24,-30,48,70,[24,24,3,3]):c.rect(-24,-30,48,70);c.fill();
+  line([0,-18,0,6],'#4b5060',5);line([-9,-8,9,-8],'#4b5060',5);
+  for(let i=0;i<5;i++){const u=(t/2500+i/5)%1;ctx.globalAlpha=Math.sin(u*Math.PI)*.8;oval(-34+i*17+Math.sin(t/500+i)*5,30-u*110,2.5,2.5,'#ffd95a');ctx.globalAlpha=1}
+ }else{
+  let u=0;if(hDie>=0)u=Math.min(1,(t-hDie)/2600);
+  c.setTransform(1,0,0,1,130,110+Math.sin(t/600)*5*(1-u)+u*60);
+  c.rotate(u*1.4);c.globalAlpha=1-u*.9;c.scale(2.2,2.2);
+  const k=OLD;hero(0,0,1,t*(1-u*.8),k);
+  oval(3,-11,12.5,6,'#6b4a2f');line([2,-10,25,-9],'#4d3420',3.5);
+  line([-4,-14,10,-15],'#82593a',2);
+  line([4,6,-3,9],'#b9bdc6',2);
+  c.globalAlpha=1;
+ }
+ ctx=main;
+}
+let swX=0,swY=0,swOn=false,swAt=0;
+$('shop').addEventListener('pointerdown',e=>{swX=e.clientX;swY=e.clientY;swOn=true});
+$('shop').addEventListener('pointerup',e=>{
+ if(!swOn)return;swOn=false;
+ const dx=e.clientX-swX,dy=e.clientY-swY;
+ if(Math.abs(dx)>80&&Math.abs(dx)>Math.abs(dy)*2){swAt=performance.now();openHermit()}
+});
+$('shop').addEventListener('pointercancel',()=>{swOn=false});
+$('list').addEventListener('click',e=>{if(performance.now()-swAt<500){e.stopPropagation();e.preventDefault()}},true);
 [...'Светлячок'].forEach((ch,i)=>{const e=document.createElement('span');e.className='ltr';e.textContent=ch;e.style.setProperty('--i',i);$('logo').append(e)});
 $('pause').onclick=()=>state==='pause'?resume():pause();
 for(const b of document.querySelectorAll('.sfxbtn'))b.onclick=()=>{muted=!muted;label();try{localStorage.setItem('svet_mute',muted?'1':'0')}catch(e){}};
