@@ -120,6 +120,21 @@ button:active{transform:scale(.94);filter:brightness(1.2)}
 .up.pop{animation:buy .6s cubic-bezier(.3,1.8,.5,1)}
 #ulist.enter .up{animation:rise .45s cubic-bezier(.2,.8,.2,1) calc(var(--i)*55ms + 80ms) backwards}
 .how{gap:8px!important}.how li{padding:8px 14px!important}
+#toast{padding:0 24px;font-size:20px;line-height:1.25;top:18%}
+#admin{justify-content:flex-start;padding:16px 12px;gap:10px;background:#091021}
+#admin h2{margin:0;font-size:28px;color:var(--glow)}
+#alist{flex:1;min-height:0;width:100%;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:8px}
+#alist.enter .up{animation:rise .45s cubic-bezier(.2,.8,.2,1) calc(var(--i)*45ms + 80ms) backwards}
+.up select{width:100%;margin-top:6px;background:#12213f;color:var(--ink);border:2px solid #34507e;border-radius:10px;padding:6px 8px;font:inherit;font-size:13px;touch-action:pan-y}
+.up button.on{background:var(--leaf);border-color:var(--leaf);color:#06210f}
+.up button.ask{background:#d9556a;border-color:#d9556a;color:#fff}
+.up .ic.adm{color:#ff8fa3}
+.godtag{align-self:center;margin-left:4px;font-size:13px;font-weight:900;color:#7fe7ff}
+@keyframes scatter{0%,100%{transform:none;opacity:1}40%,60%{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:.25}}
+@keyframes shine{50%{box-shadow:0 0 26px 6px rgba(255,217,90,.85);transform:scale(1.15)}}
+.logo.boom .ltr{animation:scatter 1.6s ease-in-out both!important}
+.chip.shine{animation:shine .9s ease-in-out 2}
+#stage.adm #toast{top:auto;bottom:4%}
 #fade{position:absolute;inset:0;background:var(--night);opacity:0;pointer-events:none}
 #fade.go{animation:flash .5s ease-in-out}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
@@ -128,7 +143,7 @@ button:active{transform:scale(.94);filter:brightness(1.2)}
  <canvas id="c"></canvas>
  <div class="hud" id="hud"><div><div id="score">0</div><span id="coins">0 монет</span><div id="hearts"></div></div><div class="icons"><button class="ib sfxbtn" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6"/><path class="x" d="M3 3l18 18"/></svg></button><button class="ib musbtn" aria-label="Музыка"><svg viewBox="0 0 24 24"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path class="x" d="M3 3l18 18"/></svg></button><button id="pause">Пауза</button></div></div>
  <div class="screen on" id="menu">
-  <div class="top st"><span class="chip wallet"><i class="coin"></i><b>0</b></span><span class="ibs"><button class="ib sfxbtn" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6"/><path class="x" d="M3 3l18 18"/></svg></button><button class="ib musbtn" aria-label="Музыка"><svg viewBox="0 0 24 24"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path class="x" d="M3 3l18 18"/></svg></button></span><span class="chip">Рекорд&nbsp;<b id="best1">0</b></span></div>
+  <div class="top st"><span class="chip wallet"><i class="coin"></i><b>0</b></span><span class="ibs"><button class="ib sfxbtn" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6"/><path class="x" d="M3 3l18 18"/></svg></button><button class="ib musbtn" aria-label="Музыка"><svg viewBox="0 0 24 24"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path class="x" d="M3 3l18 18"/></svg></button></span><span class="chip" id="bestchip">Рекорд&nbsp;<b id="best1">0</b></span></div>
   <div class="titlebox"><h1 class="logo" id="logo" aria-label="Светлячок"></h1><p class="tag st" style="--d:6">Прыгай по грибам к луне</p></div>
   <div class="menubtm">
    <button class="big st" id="play" style="--d:4">Играть</button>
@@ -150,6 +165,10 @@ button:active{transform:scale(.94);filter:brightness(1.2)}
  <div class="screen" id="upg">
   <div class="shophead st"><button id="backU">‹ Назад</button><h2>Прокачка</h2><span class="chip wallet"><i class="coin"></i><b>0</b></span></div>
   <div id="ulist"></div>
+ </div>
+ <div class="screen" id="admin">
+  <div class="shophead st"><button id="backA">‹ Назад</button><h2>Админ</h2><span class="chip wallet"><i class="coin"></i><b>0</b></span></div>
+  <div id="alist"></div>
  </div>
  <div class="screen" id="help">
   <h1 class="st">Как играть</h1>
@@ -185,6 +204,11 @@ const UPG=[
 ];
 let musOn=true,up={jump:0,lives:0,spark:0,dand:0,coin:0,grip:0},lives=0,inv=0,calm=0,H=700,state='menu',P,plats,foes,shots,climbed,topY,best=0,kills=0,keys={l:false,r:false},touches=new Map(),muted=false,coins=0,owned=['fire'],wear='fire',paid=0,actx=null,acc=0,last=0,cool=0;
 try{best=+localStorage.getItem('svet_best')||0;muted=localStorage.getItem('svet_mute')==='1';musOn=localStorage.getItem('svet_music')!=='0'}catch(e){}
+const taps={};
+let S={eggs:{logo:0,hero:0,rec:0,lucky:0},open:0,god:0,skin:0},flip=-1e9;
+try{const d=JSON.parse(localStorage.getItem('svet_secret'));if(d){Object.assign(S.eggs,d.eggs||{});S.open=d.open?1:0;S.god=d.god?1:0;S.skin=d.skin?1:0}}catch(e){}
+function saveS(){try{localStorage.setItem('svet_secret',JSON.stringify(S))}catch(e){}}
+const eggCount=()=>Object.values(S.eggs).filter(Boolean).length;
 try{const d=JSON.parse(localStorage.getItem('svet_shop'));if(d){coins=+d.coins||0;owned=d.owned||owned;wear=d.wear||wear;Object.assign(up,d.up||{})}}catch(e){}
 const stars=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*900,r:Math.random()*1.5+.4}));
 
@@ -349,6 +373,7 @@ function update(dt){
    if(P.fly>0){}
    else if(P.vy>0&&oldY-16<f.y){f.dead=true;kills++;P.vy=-J();beep(600,.2,'sawtooth',90)}
    else if(inv>0){}
+   else if(S.god){f.dead=true}
    else if(lives>0){lives--;inv=1.8;f.dead=true;P.vy=-J()*.8;hearts();toast('Паук! Минус жизнь');beep(220,.4,'sawtooth',70)}
    else return end('Паук поймал!');
   }
@@ -363,7 +388,8 @@ function update(dt){
  foes=foes.filter(f=>f.y<H+40);
  spawn();
  if(P.y>H+40){
-  if(lives>0){lives--;inv=2.5;P.y=H-40;P.vy=-SP()*1.1;P.vx=0;P.fly=0;hearts();toast('Запасная жизнь!');beep(300,.5,'triangle',900)}
+  if(S.god){P.y=H-40;P.vy=-SP()*1.1;P.vx=0;P.fly=0;inv=1;sfxSpring()}
+  else if(lives>0){lives--;inv=2.5;P.y=H-40;P.vy=-SP()*1.1;P.vx=0;P.fly=0;hearts();toast('Запасная жизнь!');beep(300,.5,'triangle',900)}
   else end('Упал!');
  }
 }
@@ -380,7 +406,7 @@ function end(why){
  if(rec){confetti();setTimeout(()=>beep(700,.4,'triangle',1400),1400)}
 }
 function recordBest(){
- if(score()<=best)return false;
+ if(S.god||score()<=best)return false;
  best=score();try{localStorage.setItem('svet_best',best)}catch(e){}
  $('best1').textContent=best;return true;
 }
@@ -482,7 +508,7 @@ function wallet(){
  for(const e of document.querySelectorAll('.wallet')){e.lastElementChild.textContent=coins;if(bump){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}}
  $('coins').textContent=coins+' монет';
 }
-function earn(){const due=Math.floor(Math.floor(score()/100)*10*(1+.1*up.coin));if(due>paid){coins+=due-paid;paid=due;save();wallet();if(state==='play')sfxDing()}}
+function earn(){if(S.god)return;const due=Math.floor(Math.floor(score()/100)*10*(1+.1*up.coin));if(due>paid){coins+=due-paid;paid=due;save();wallet();if(state==='play')sfxDing()}}
 let ask='',popId='',back='menu',previews=[];
 function shop(open){
  const list=$('list'),top=list.scrollTop;list.textContent='';previews=[];list.classList.toggle('enter',!!open);
@@ -509,6 +535,7 @@ function hearts(){
   const v=document.createElementNS('http://www.w3.org/2000/svg','svg'),q=document.createElementNS('http://www.w3.org/2000/svg','path');
   v.setAttribute('viewBox','0 0 24 22');v.setAttribute('class','heart'+(i<lives?'':' off'));q.setAttribute('d',HEART);v.append(q);h.append(v);
  }
+ if(S.god){const g=document.createElement('span');g.className='godtag';g.textContent='∞ бессмертие';h.append(g)}
 }
 function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('go');void t.offsetWidth;t.classList.add('go')}
 let popU='';
@@ -531,7 +558,53 @@ function upgrades(open){
  });
  list.scrollTop=top;popU='';
 }
-function show(id){for(const n of ['menu','over','shop','upg','paused','leave','help'])$(n).classList.toggle('on',n===id)}
+function multi(key,need,gap,fn){
+ const q=taps[key]||(taps[key]={n:0,t:0}),n=performance.now();
+ q.n=(n-q.t<gap)?q.n+1:1;q.t=n;
+ if(q.n>=need){q.n=0;fn()}
+}
+function foundEgg(k,msg){
+ const first=!S.eggs[k];S.eggs[k]=1;saveS();const n=eggCount();
+ toast(first?msg+' Секретов: '+n+' из 4':msg);
+ if(first){tone(660,1320,.25,'triangle',.3);tone(880,1760,.3,'triangle',.25,.12);if(n===4)setTimeout(()=>toast('Все секреты найдены. Луна теперь отзовётся'),2000)}
+}
+function openAdmin(){
+ const n=eggCount();
+ if(n<4){toast('Луна молчит. Секретов найдено: '+n+' из 4');tone(220,150,.4,'sine',.25);return}
+ if(!S.open){S.open=1;saveS()}
+ tone(400,1600,.5,'triangle',.3);wallet();adminRender(true);show('admin');
+}
+let admAsk=0;
+function adminRender(open){
+ const list=$('alist'),top=list.scrollTop;list.textContent='';list.classList.toggle('enter',!!open);
+ let idx=0;
+ const ico='<svg class="ic adm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+ function row(icon,title,desc,label,fn,o){
+  o=o||{};const d=document.createElement('div');d.className='up';d.style.setProperty('--i',idx++);
+  d.innerHTML=ico+icon+'</svg><div class="tx"><b></b><span></span></div>';
+  d.querySelector('b').textContent=title;d.querySelector('span').textContent=desc;
+  if(o.extra)d.querySelector('.tx').append(o.extra);
+  const b=document.createElement('button');b.textContent=label;if(o.cls)b.className=o.cls;if(o.off)b.disabled=true;
+  b.onclick=()=>{
+   if(o.sure&&!b.classList.contains('ask')){b.classList.add('ask');b.textContent='Точно?';clearTimeout(admAsk);admAsk=setTimeout(()=>{b.classList.remove('ask');b.textContent=label},3000);return}
+   fn(b);
+  };
+  d.append(b);list.append(d);return b;
+ }
+ row('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>','Бессмертие',S.god?'Включено: пауки и падения не страшны. Монеты и рекорд за такие забеги не идут.':'Пауки и падения не страшны. Монеты и рекорд за такие забеги не идут.',S.god?'Вкл':'Выкл',()=>{S.god=S.god?0:1;saveS();adminRender()},{cls:S.god?'on':''});
+ const left=SKINS.filter(k=>!owned.includes(k.id));let sel=null;
+ if(!S.skin&&left.length){sel=document.createElement('select');sel.id='admSkin';for(const k of left){const o=document.createElement('option');o.value=k.id;o.textContent=k.name;sel.append(o)}sel.value=left[left.length-1].id}
+ row('<path d="M12 3l2.5 6 6.5.5-5 4.3 1.6 6.4L12 17l-5.6 3.2L8 13.8 3 9.5 9.5 9z"/>','Скин на один раз',S.skin?'Бесплатный скин уже получен. Второго не будет.':left.length?'Выбери любой скин: получишь бесплатно, но только один раз.':'Все скины уже у тебя.',S.skin||!left.length?'Нет':'Взять',()=>{
+  const k=SKINS.find(x=>x.id===sel.value);owned.push(k.id);wear=k.id;S.skin=1;saveS();save();beep(500,.3,'triangle',1200);toast('Получен скин: '+k.name);adminRender();
+ },{extra:sel,off:S.skin||!left.length});
+ for(const n of [1000,10000])row('<circle cx="12" cy="12" r="8"/><path d="M9 12h6M12 9v6"/>','Монеты','+'+n+' монет','+'+n,()=>{coins+=n;save();wallet();beep(700,.15,'square',1100)});
+ row('<path d="M12 20V5M5 11l7-7 7 7"/>','Вся прокачка на максимум','Бесплатно, все уровни.','Макс.',()=>{for(const u of UPG)up[u.id]=u.max;save();toast('Прокачка на максимуме');beep(500,.3,'triangle',1200)});
+ row('<path d="M4 4v6h6M20 20v-6h-6"/><path d="M20 10A8 8 0 0 0 6 6L4 10M4 14a8 8 0 0 0 14 4l2-4"/>','Сбросить прокачку','Все уровни в ноль, монеты не возвращаются.','Сброс',()=>{for(const u of UPG)up[u.id]=0;save();toast('Прокачка сброшена');adminRender()},{sure:1});
+ row('<path d="M5 20h14M8 20V9l4-5 4 5v11"/>','Сбросить рекорд','Рекорд станет 0.','Сброс',()=>{best=0;try{localStorage.removeItem('svet_best')}catch(e){}$('best1').textContent=0;toast('Рекорд сброшен')},{sure:1});
+ row('<path d="M6 7h12M9 7V4h6v3M8 7l1 13h6l1-13"/>','Сбросить всё','Монеты, скины, прокачка и рекорд. Секреты и админка остаются.','Сброс',()=>{coins=0;owned=['fire'];wear='fire';for(const u of UPG)up[u.id]=0;best=0;try{localStorage.removeItem('svet_best')}catch(e){}$('best1').textContent=0;save();wallet();toast('Всё сброшено');adminRender()},{sure:1});
+ list.scrollTop=top;
+}
+function show(id){$('stage').classList.toggle('adm',id==='admin');for(const n of ['menu','over','shop','upg','admin','paused','leave','help'])$(n).classList.toggle('on',n===id)}
 function drawPreviews(t){
  if(!$('shop').classList.contains('on'))return;
  const main=ctx;
@@ -564,7 +637,9 @@ function drawMenu(t){
  const sx=1+.22*near,sy=h<8?1-.22*near:1+.06*h/hj,f=Math.floor(t/1100)%2?1:-1;
  ctx.save();ctx.translate(W/2,py);ctx.scale(S,S);
  cap(-PW/2,0,'#e5604c');
- ctx.translate(0,-h);ctx.scale(sx,sy);hero(0,-17,f,t,k);
+ ctx.translate(0,-h);
+ const fl=(t-flip)/900;if(fl>0&&fl<1){ctx.translate(0,-17);ctx.rotate(fl*Math.PI*4);ctx.translate(0,17)}
+ ctx.scale(sx,sy);hero(0,-17,f,t,k);
  ctx.restore();
  for(const q of FF){
   const x=q.x+Math.sin(t/1300*q.s+q.p)*28,y=q.y*(H/700)+Math.cos(t/1700*q.s+q.p*2)*22,a=.5+.5*Math.sin(t/500+q.p);
@@ -573,7 +648,7 @@ function drawMenu(t){
 }
 function frame(t){
  const dt=Math.min(.05,(t-last)/1000||0);last=t;
- if(state==='play'){acc+=dt;while(acc>=STEP&&state==='play'){update(STEP);acc-=STEP}$('score').textContent=score();earn()}
+ if(state==='play'){acc+=dt;while(acc>=STEP&&state==='play'){update(STEP);acc-=STEP}$('score').textContent=score();earn();if(!S.eggs.lucky&&score()>=777)foundEgg('lucky','Счастливое число 777!')}
  $('hud').classList.toggle('show',state==='play'||state==='pause');
  if(state!==musLast){musLast=state;musFade()}
  if(state==='menu')drawMenu(t);else draw(t);
@@ -611,7 +686,29 @@ $('helpbtn').onclick=()=>show('help');
 $('gotit').onclick=()=>show('menu');
 document.addEventListener('click',e=>{if(e.target.closest('button')){audio();beep(560,.06,'sine',760)}},true);
 addEventListener('pointerdown',()=>audio());
-addEventListener('pointerdown',e=>{if(state==='menu'&&$('menu').classList.contains('on')&&!e.target.closest('button')){kick=performance.now();audio();beep(350,.3,'triangle',1000)}});
+addEventListener('pointerdown',e=>{
+ if(state!=='menu'||!$('menu').classList.contains('on')||e.target.closest('button'))return;
+ const r=$('stage').getBoundingClientRect(),gx=(e.clientX-r.left)/r.width*W,gy=(e.clientY-r.top)/r.height*H;
+ audio();
+ if(Math.hypot(gx-322,gy-H*.3)<46){
+  multi('moon',7,1200,openAdmin);
+  const n=taps.moon?taps.moon.n:0;if(n)tone(260+n*70,260+n*70,.12,'sine',.3);
+  return;
+ }
+ if(taps.moon)taps.moon.n=0;
+ kick=performance.now();beep(350,.3,'triangle',1000);
+ if(Math.abs(gx-W/2)<55&&gy>H*.56-150&&gy<H*.56+15)multi('hero',10,800,()=>{flip=performance.now();foundEgg('hero','Сальто!')});
+});
+$('logo').addEventListener('click',()=>multi('logo',5,700,()=>{
+ for(const e of document.querySelectorAll('#logo .ltr')){e.style.setProperty('--dx',(Math.random()-.5)*300+'px');e.style.setProperty('--dy',(Math.random()-.5)*380+'px');e.style.setProperty('--r',(Math.random()-.5)*720+'deg')}
+ $('logo').classList.add('boom');setTimeout(()=>$('logo').classList.remove('boom'),1700);
+ foundEgg('logo','Светлячки разлетелись!');
+}));
+$('bestchip').addEventListener('click',()=>multi('rec',3,800,()=>{
+ const c=$('bestchip');c.classList.remove('shine');void c.offsetWidth;c.classList.add('shine');setTimeout(()=>c.classList.remove('shine'),2000);
+ foundEgg('rec','Золотой рекорд!');
+}));
+$('backA').onclick=()=>show('menu');
 [...'Светлячок'].forEach((ch,i)=>{const e=document.createElement('span');e.className='ltr';e.textContent=ch;e.style.setProperty('--i',i);$('logo').append(e)});
 $('pause').onclick=()=>state==='pause'?resume():pause();
 for(const b of document.querySelectorAll('.sfxbtn'))b.onclick=()=>{muted=!muted;label();try{localStorage.setItem('svet_mute',muted?'1':'0')}catch(e){}};
